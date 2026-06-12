@@ -1,0 +1,61 @@
+/* ─────────────────────────────────────────────
+   Expo Design System — Color Tokens
+───────────────────────────────────────────── */
+
+:root {
+  /* ── Base Colors ── */
+  --color-black:        #000000;
+  --color-near-black:   #1c2024;
+  --color-pure-white:   #ffffff;
+
+  /* ── Page & Surface ── */
+  --color-cloud-gray:   #f0f0f3;
+  --color-widget-dark:  #1a1a1a;
+  --color-banner-dark:  #171717;
+
+  /* ── Neutrals ── */
+  --color-slate-gray:   #60646c;
+  --color-mid-slate:    #555860;
+  --color-silver:       #b0b4ba;
+  --color-pewter:       #999999;
+  --color-light-silver: #cccccc;
+  --color-dark-slate:   #363a3f;
+  --color-charcoal:     #333333;
+
+  /* ── Borders ── */
+  --color-border-lavender: #e0e1e6;
+  --color-input-border:    #d9d9e0;
+
+  /* ── Accent / Interactive ── */
+  --color-link-cobalt:   #0d74ce;
+  --color-legal-blue:    #476cff;
+  --color-widget-sky:    #47c2ff;
+  --color-preview-purple: #8145b5;
+  --color-dark-focus-ring: #2547d0;
+
+  /* ── Semantic ── */
+  --color-warning-amber:    #ab6400;
+  --color-destructive-rose: #eb8e90;
+  --color-success-green:    #30a46c;
+
+  /* ── Semantic Aliases ── */
+  --bg-page:          var(--color-cloud-gray);
+  --bg-card:          var(--color-pure-white);
+  --bg-dark:          var(--color-widget-dark);
+  --bg-darkest:       var(--color-banner-dark);
+
+  --text-heading:     var(--color-black);
+  --text-primary:     var(--color-near-black);
+  --text-secondary:   var(--color-slate-gray);
+  --text-tertiary:    var(--color-silver);
+  --text-link:        var(--color-link-cobalt);
+  --text-on-dark:     var(--color-pure-white);
+  --text-inverse:     var(--color-pure-white);
+
+  --border-card:      var(--color-border-lavender);
+  --border-input:     var(--color-input-border);
+  --border-dark:      var(--color-dark-slate);
+
+  --cta-bg:           var(--color-black);
+  --cta-text:         var(--color-pure-white);
+}

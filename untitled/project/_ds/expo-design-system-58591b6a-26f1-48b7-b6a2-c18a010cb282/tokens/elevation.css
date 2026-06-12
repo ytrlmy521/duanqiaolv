@@ -1,0 +1,39 @@
+/* ─────────────────────────────────────────────
+   Expo Design System — Elevation & Shadow Tokens
+   Philosophy: Whispers, not statements.
+   Depth = background contrast + soft diffused shadows.
+───────────────────────────────────────────── */
+
+:root {
+  /* ── Level 0 — Flat ── */
+  --shadow-none: none;
+
+  /* ── Level 1 — Surface ── */
+  /* White card on Cloud Gray — no shadow needed, bg contrast does the work */
+  --shadow-surface: none;
+
+  /* ── Level 2 — Whisper ── */
+  /* Subtle card lift, hover states */
+  --shadow-whisper:
+    rgba(0, 0, 0, 0.08) 0px 3px 6px,
+    rgba(0, 0, 0, 0.07) 0px 2px 4px;
+
+  /* ── Level 3 — Elevated ── */
+  /* Feature showcases, product screenshots */
+  --shadow-elevated:
+    rgba(0, 0, 0, 0.10) 0px 10px 20px,
+    rgba(0, 0, 0, 0.05) 0px 3px 6px;
+
+  /* ── Level 4 — Modal ── */
+  /* Dialogs, overlays */
+  --shadow-modal:
+    rgba(0, 0, 0, 0.20) 0px 20px 60px,
+    rgba(0, 0, 0, 0.10) 0px 4px 16px;
+
+  /* ── Focus Rings ── */
+  --focus-ring: 0 0 0 2px var(--color-dark-focus-ring);
+  --focus-ring-offset: 0 0 0 4px var(--color-pure-white), 0 0 0 6px var(--color-dark-focus-ring);
+
+  /* ── Dialog Overlay ── */
+  --dialog-overlay-bg: rgba(0, 0, 0, 0.50);
+}

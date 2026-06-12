@@ -1,0 +1,28 @@
+/* ─────────────────────────────────────────────
+   Expo Design System — Border Radius Tokens
+   Signature: pill-shaped geometry, organic + approachable
+───────────────────────────────────────────── */
+
+:root {
+  /* ── Raw Scale ── */
+  --radius-none:  0px;
+  --radius-xs:    4px;   /* nearly squared — small tags */
+  --radius-sm:    6px;   /* subtly rounded — buttons, inputs */
+  --radius-md:    8px;   /* comfortably rounded — standard cards */
+  --radius-lg:    16px;  /* generously rounded — panels, tabs */
+  --radius-xl:    24px;  /* very rounded — image/video containers */
+  --radius-2xl:   32px;  /* highly rounded — hero CTAs, badges */
+  --radius-3xl:   36px;  /* nav buttons, status badges */
+  --radius-pill:  9999px; /* pill-shaped — primary buttons, avatars */
+
+  /* ── Semantic Aliases ── */
+  --radius-btn:        var(--radius-sm);    /* default button */
+  --radius-btn-pill:   var(--radius-pill);  /* CTA pill button */
+  --radius-card:       var(--radius-md);    /* standard card */
+  --radius-card-lg:    var(--radius-xl);    /* featured card */
+  --radius-input:      var(--radius-sm);    /* form input */
+  --radius-badge:      var(--radius-pill);  /* status badge */
+  --radius-tag:        var(--radius-pill);  /* tag/chip */
+  --radius-image:      var(--radius-xl);    /* screenshot containers */
+  --radius-avatar:     var(--radius-pill);  /* circular avatar */
+}

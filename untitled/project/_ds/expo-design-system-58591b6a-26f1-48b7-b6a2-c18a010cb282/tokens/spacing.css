@@ -1,0 +1,40 @@
+/* ─────────────────────────────────────────────
+   Expo Design System — Spacing Tokens
+   Base unit: 8px
+───────────────────────────────────────────── */
+
+:root {
+  --space-px:   1px;
+  --space-0-5:  2px;
+  --space-1:    4px;
+  --space-2:    8px;
+  --space-3:    12px;
+  --space-4:    16px;
+  --space-6:    24px;
+  --space-8:    32px;
+  --space-10:   40px;
+  --space-12:   48px;
+  --space-16:   64px;
+  --space-20:   80px;
+  --space-24:   96px;
+  --space-36:   144px;
+
+  /* ── Semantic Spacing Aliases ── */
+  --gap-xs:        var(--space-1);   /* 4px  — tight inline gaps */
+  --gap-sm:        var(--space-2);   /* 8px  — compact UI */
+  --gap-md:        var(--space-4);   /* 16px — standard component gap */
+  --gap-lg:        var(--space-6);   /* 24px — card grid gap */
+  --gap-xl:        var(--space-8);   /* 32px — section components */
+
+  --padding-btn:        0px 12px;   /* button horizontal + zero vertical (height from line-height) */
+  --padding-btn-pill:   6px 20px;   /* pill button */
+  --padding-card:       var(--space-8);   /* 32px card inner */
+  --padding-card-sm:    var(--space-6);   /* 24px compact card */
+  --padding-input:      0px 12px;
+
+  --section-gap:   var(--space-24);  /* 96px  — between major sections */
+  --section-gap-xl: var(--space-36); /* 144px — hero sections */
+
+  --container-max:   1280px;
+  --container-pad:   var(--space-6); /* 24px side padding */
+}

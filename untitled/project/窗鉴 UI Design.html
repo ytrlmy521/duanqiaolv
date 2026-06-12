@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>窗鉴 · 系统窗精密检测小程序 UI</title>
+  <link rel="stylesheet" href="_ds/expo-design-system-58591b6a-26f1-48b7-b6a2-c18a010cb282/tokens/fonts.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
+  <template id="__bundler_thumbnail" data-bg-color="#0D1117">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="#0D1117"/>
+      <rect x="30" y="22" width="40" height="52" rx="2" fill="none" stroke="#1F6FEB" stroke-width="2.5"/>
+      <line x1="50" y1="22" x2="50" y2="74" stroke="#1F6FEB" stroke-width="2"/>
+      <line x1="30" y1="48" x2="70" y2="48" stroke="#1F6FEB" stroke-width="2"/>
+      <circle cx="40" cy="42" r="3" fill="#1F6FEB"/>
+    </svg>
+  </template>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #E8E8EC;
+      font-family: Inter, 'PingFang SC', -apple-system, 'Helvetica Neue', sans-serif; }
+    #root { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="wj-common.jsx"></script>
+  <script type="text/babel" src="wj-screens-a.jsx"></script>
+  <script type="text/babel" src="wj-screens-b.jsx"></script>
+
+  <script type="text/babel">
+    const { DesignCanvas, DCSection, DCArtboard } = window;
+
+    function App() {
+      const {
+        Screen1Home, Screen2Collect, Screen3Capture, Screen4Loading,
+        Screen5Report, Screen6ReportDetail, Screen7History, Screen8Reshoot,
+        Screen2bUpload, Screen5bPartialReport,
+      } = window;
+
+      return (
+        <DesignCanvas>
+          <DCSection id="flow-intake" title="全面检测流程" subtitle="首页 · 6 角度采集 · 拍摄引导 · 测量中">
+            <DCArtboard id="s1-home" label="① 首页 / 入口" width={375} height={812}>
+              <Screen1Home />
+            </DCArtboard>
+            <DCArtboard id="s2-collect" label="② 证据采集（6 角度 · 拍摄 / 多图上传）" width={375} height={812}>
+              <Screen2Collect />
+            </DCArtboard>
+            <DCArtboard id="s3-capture" label="③ 拍摄取景（实时质检非阻塞）" width={375} height={812}>
+              <Screen3Capture />
+            </DCArtboard>
+            <DCArtboard id="s4-loading" label="④ 测量分析中" width={375} height={812}>
+              <Screen4Loading />
+            </DCArtboard>
+          </DCSection>
+
+          <DCSection id="flow-partial" title="随手上传流程" subtitle="单图 / 少图 → 局部评测，诚实弃权">
+            <DCArtboard id="s2b-upload" label="⑤ 随手上传（自动识别角度）" width={375} height={812}>
+              <Screen2bUpload />
+            </DCArtboard>
+            <DCArtboard id="s5b-partial" label="⑥ 局部评测报告（总分锁定态）" width={375} height={812}>
+              <Screen5bPartialReport />
+            </DCArtboard>
+          </DCSection>
+
+          <DCSection id="flow-report" title="完整报告与管理" subtitle="报告总览 · 逐项证据 · 历史 · 补全">
+            <DCArtboard id="s5-report" label="⑦ 报告首屏（总分 + 等级）" width={375} height={812}>
+              <Screen5Report />
+            </DCArtboard>
+            <DCArtboard id="s6-detail" label="⑧ 逐项证据（测量值 + 证据位置）" width={375} height={940}>
+              <Screen6ReportDetail />
+            </DCArtboard>
+            <DCArtboard id="s7-history" label="⑨ 检测记录" width={375} height={812}>
+              <Screen7History />
+            </DCArtboard>
+            <DCArtboard id="s8-reshoot" label="⑩ 补全检测（正向解锁激励）" width={375} height={812}>
+              <Screen8Reshoot />
+            </DCArtboard>
+          </DCSection>
+        </DesignCanvas>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+/* ─────────────────────────────────────────────
+   Expo Design System — Typography Tokens
+───────────────────────────────────────────── */
+
+:root {
+  /* ── Font Families ── */
+  --font-sans: 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
+
+  /* ── Font Sizes ── */
+  --text-display:     4rem;      /* 64px — hero headlines */
+  --text-section:     3rem;      /* 48px — section anchors */
+  --text-subheading:  1.25rem;   /* 20px — card titles */
+  --text-body-large:  1.125rem;  /* 18px — intro paragraphs */
+  --text-body:        1rem;      /* 16px — standard text */
+  --text-caption:     0.875rem;  /* 14px — metadata, labels */
+  --text-tag:         0.75rem;   /* 12px — badges, smallest */
+
+  /* ── Font Weights ── */
+  --weight-regular:   400;
+  --weight-medium:    500;
+  --weight-semibold:  600;
+  --weight-bold:      700;
+  --weight-extrabold: 800;
+  --weight-black:     900;
+
+  /* ── Line Heights ── */
+  --leading-tight:    1.10;  /* display / section headings */
+  --leading-snug:     1.20;  /* subheadings */
+  --leading-body:     1.40;  /* body copy, UI text */
+  --leading-relaxed:  1.60;  /* small tags */
+
+  /* ── Letter Spacing ── */
+  --tracking-hero:        -3px;    /* 64px display */
+  --tracking-section:     -2px;    /* 48px section heads */
+  --tracking-subheading:  -0.25px; /* 20px subheads */
+  --tracking-body:        0;       /* body text */
+}
