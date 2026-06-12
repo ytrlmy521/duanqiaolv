@@ -211,6 +211,67 @@ components:
               slot: { $ref: "#/components/schemas/DetectionSlot" }
               confidence: { type: number }
         requires_user_confirmation: { type: boolean }
+    QualityCheckEnum:
+      type: string
+      enum: [BLURRY, UNDEREXPOSED, OVEREXPOSED, BACKLIT, OCCLUDED, SUBJECT_MISSING, INCOMPLETE_OBJECT, RESOLUTION_TOO_LOW, INCONSISTENT_OBJECT, SUSPECTED_RENDER]
+    QualityRejectedDetail:
+      type: object
+      properties:
+        image_id: { type: string }
+        slot: { $ref: "#/components/schemas/CaptureSlot" }
+        failed_checks:
+          type: array
+          items: { $ref: "#/components/schemas/QualityCheckEnum" }
+        reshoot_hint: { type: string }
+        can_retry: { type: boolean }
+    QualityRejected:
+      type: object
+      required: [code, assessment_id, blocked_slots, details]
+      properties:
+        code: { type: string, enum: [QUALITY_REJECTED] }
+        assessment_id: { type: string }
+        blocked_slots:
+          type: array
+          items: { $ref: "#/components/schemas/CaptureSlot" }
+        details:
+          type: array
+          items: { $ref: "#/components/schemas/QualityRejectedDetail" }
+    AuthenticityFailed:
+      type: object
+      required: [code, verdict, confidence, charged]
+      properties:
+        code: { type: string, enum: [AUTHENTICITY_FAILED] }
+        verdict: { type: string, enum: [suspected_render, suspected_stolen, uncertain] }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+        reason_codes:
+          type: array
+          items: { type: string }
+        consumer_message: { type: string }
+        charged:
+          type: boolean
+          description: 真实性失败不扣费,该字段固定为 false。
+    AssessmentDimensionProgress:
+      type: object
+      properties:
+        label: { type: string }
+        phase: { type: string, enum: [done, active, pending] }
+    AssessmentStatus:
+      type: object
+      required: [assessment_id, state, progress, result_ready]
+      properties:
+        assessment_id: { type: string }
+        state: { $ref: "#/components/schemas/AssessmentState" }
+        current_stage: { type: string, enum: [QUEUED, QUALITY_GATE, MEASURING, AGGREGATING] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        eta_seconds: { type: integer }
+        next_poll_ms: { type: integer }
+        dimensions:
+          type: array
+          items: { $ref: "#/components/schemas/AssessmentDimensionProgress" }
+        quota_reservation: { type: string, enum: [reserved, confirmed, released] }
+        result_ready: { type: boolean }
+        failure_reason: { type: string, nullable: true }
+        retryable: { type: boolean }
     Assessment:
       type: object
       required: [assessment_id, mode, state]
@@ -453,6 +514,29 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DetectSlotResult" }
               example: { slot: SECTION, confidence: 0.92, alternatives: [{ slot: OVERALL, confidence: 0.05 }], requires_user_confirmation: false }
+  /images/{id}/quality-check:
+    post:
+      tags: [quality]
+      operationId: qualityCheck
+      summary: 单图即时门控(供拍摄页 L1)
+      description: 对单张已上传图片执行即时质量门控,返回失败项与补拍提示,供拍摄页实时反馈。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  image_id: { type: string }
+                  passed: { type: boolean }
+                  failed_checks:
+                    type: array
+                    items: { $ref: "#/components/schemas/QualityCheckEnum" }
+                  hint: { type: string }
+              example: { image_id: "img_1", passed: false, failed_checks: [UNDEREXPOSED], hint: "光线偏暗,靠近窗户可提升清晰度" }
   /assessments/{id}:
     get:
       tags: [collect]
@@ -502,3 +586,83 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         "204": { description: deleted }
+  /assessments/{id}/submit:
+    post:
+      tags: [assessment]
+      operationId: submitAssessment
+      summary: 提交测量(幂等)
+      description: 对当前评测发起异步测量编排;通过幂等键避免重复扣配额与重复入队。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+      responses:
+        "202":
+          description: 已受理,转异步
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssessmentStatus" }
+        "402": { $ref: "#/components/responses/QuotaExceeded" }
+        "409":
+          description: 真实性不通过
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthenticityFailed" }
+        "422":
+          description: 质检硬打回
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QualityRejected" }
+  /assessments/{id}/status:
+    get:
+      tags: [assessment]
+      operationId: getAssessmentStatus
+      summary: 轮询评测进度
+      description: 返回当前评测的异步编排阶段、总体进度、各维度执行相位与建议轮询间隔。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssessmentStatus" }
+              example:
+                assessment_id: "as_1"
+                state: MEASURING
+                current_stage: MEASURING
+                progress: 62
+                eta_seconds: 12
+                next_poll_ms: 1500
+                dimensions:
+                  - { label: "型材诚意", phase: done }
+                  - { label: "拼角工艺", phase: done }
+                  - { label: "喷涂润泽", phase: active }
+                  - { label: "五金品质", phase: pending }
+                quota_reservation: reserved
+                result_ready: false
+                failure_reason: "等待喷涂润泽维度聚合"
+                retryable: false
+  /assessments/{id}/resubmit:
+    post:
+      tags: [assessment]
+      operationId: resubmitAssessment
+      summary: 补全后增量重算
+      description: 在补拍补传后触发增量重算,仅解锁新增可评维度并返回新的报告版本信息。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "202":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assessment_id: { type: string }
+                  report_version: { type: integer }
+                  state: { $ref: "#/components/schemas/AssessmentState" }
+                  newly_unlocked_dimensions:
+                    type: array
+                    items: { type: string }
+                  charged: { type: boolean }
+              example: { assessment_id: "as_1", report_version: 2, state: QUEUED, newly_unlocked_dimensions: ["D9_壁厚", "D9_隔热条"], charged: false }
