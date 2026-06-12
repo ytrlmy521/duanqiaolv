@@ -71,6 +71,14 @@ components:
     Confidence:
       type: string
       enum: [high, medium, low]
+    AssessmentDimensionKey:
+      type: string
+      enum: [D1, D2, D3, D4, D5, D6, D7, D8, D9]
+      description: 顶层 9 个评测维度的稳定标识,供进度、报告与前后端联表使用。
+    UnlockDimensionKey:
+      type: string
+      enum: [D6_DRAINAGE, D9_WALL_THICKNESS, D9_THERMAL_BREAK]
+      description: 补拍补传后可被增量解锁的细粒度维度标识。
     AssessmentState:
       type: string
       enum: [CREATED, COLLECTING, QUEUED, QUALITY_GATE, MEASURING, AGGREGATING, COMPLETED, BLOCKED_RESHOOT, BLOCKED_AUTHENTICITY, FAILED]
@@ -216,6 +224,7 @@ components:
       enum: [BLURRY, UNDEREXPOSED, OVEREXPOSED, BACKLIT, OCCLUDED, SUBJECT_MISSING, INCOMPLETE_OBJECT, RESOLUTION_TOO_LOW, INCONSISTENT_OBJECT, SUSPECTED_RENDER]
     QualityRejectedDetail:
       type: object
+      required: [image_id, slot, failed_checks, reshoot_hint, can_retry]
       properties:
         image_id: { type: string }
         slot: { $ref: "#/components/schemas/CaptureSlot" }
@@ -252,7 +261,9 @@ components:
           description: 真实性失败不扣费,该字段固定为 false。
     AssessmentDimensionProgress:
       type: object
+      required: [dimension, phase]
       properties:
+        dimension: { $ref: "#/components/schemas/AssessmentDimensionKey" }
         label: { type: string }
         phase: { type: string, enum: [done, active, pending] }
     AssessmentStatus:
@@ -272,6 +283,17 @@ components:
         result_ready: { type: boolean }
         failure_reason: { type: string, nullable: true }
         retryable: { type: boolean }
+    AssessmentResubmitResult:
+      type: object
+      required: [assessment_id, report_version, state, newly_unlocked_dimensions, charged]
+      properties:
+        assessment_id: { type: string }
+        report_version: { type: integer }
+        state: { $ref: "#/components/schemas/AssessmentState" }
+        newly_unlocked_dimensions:
+          type: array
+          items: { $ref: "#/components/schemas/UnlockDimensionKey" }
+        charged: { type: boolean }
     Assessment:
       type: object
       required: [assessment_id, mode, state]
@@ -634,10 +656,10 @@ paths:
                 eta_seconds: 12
                 next_poll_ms: 1500
                 dimensions:
-                  - { label: "型材诚意", phase: done }
-                  - { label: "拼角工艺", phase: done }
-                  - { label: "喷涂润泽", phase: active }
-                  - { label: "五金品质", phase: pending }
+                  - { dimension: D1, label: "型材诚意", phase: done }
+                  - { dimension: D4, label: "拼角工艺", phase: done }
+                  - { dimension: D3, label: "喷涂润泽", phase: active }
+                  - { dimension: D7, label: "五金品质", phase: pending }
                 quota_reservation: reserved
                 result_ready: false
                 failure_reason: "等待喷涂润泽维度聚合"
@@ -655,14 +677,5 @@ paths:
           description: ok
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  assessment_id: { type: string }
-                  report_version: { type: integer }
-                  state: { $ref: "#/components/schemas/AssessmentState" }
-                  newly_unlocked_dimensions:
-                    type: array
-                    items: { type: string }
-                  charged: { type: boolean }
-              example: { assessment_id: "as_1", report_version: 2, state: QUEUED, newly_unlocked_dimensions: ["D9_壁厚", "D9_隔热条"], charged: false }
+              schema: { $ref: "#/components/schemas/AssessmentResubmitResult" }
+              example: { assessment_id: "as_1", report_version: 2, state: QUEUED, newly_unlocked_dimensions: [D9_WALL_THICKNESS, D9_THERMAL_BREAK], charged: false }
