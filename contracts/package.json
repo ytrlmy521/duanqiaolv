@@ -1,0 +1,21 @@
+{
+  "name": "@chuangjian/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "spectral lint openapi.yaml cv-service.yaml --ruleset .spectral.yaml",
+    "mock": "prism mock openapi.yaml --port 4010",
+    "mock:detached": "prism mock openapi.yaml --port 4010 &",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.14.2",
+    "@stoplight/prism-cli": "^5.12.0",
+    "vitest": "^2.1.8",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "@apidevtools/swagger-parser": "^10.1.0",
+    "undici": "^6.21.0"
+  }
+}

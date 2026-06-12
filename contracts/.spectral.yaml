@@ -1,0 +1,11 @@
+extends: ["spectral:oas"]
+rules:
+  # Google AIP 风格自定义方法路径(如 /images:detect-slot)包含冒号,放宽路径命名告警
+  path-keys-no-trailing-slash: true
+  operation-operationId: error
+  operation-tag-defined: error
+  oas3-schema: error
+  # 允许中文 description
+  info-contact: off
+  info-license: off
+  oas3-unused-component: warn
