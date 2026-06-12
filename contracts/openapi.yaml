@@ -49,6 +49,11 @@ components:
     CaptureSlot:
       type: string
       enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL]
+    ConfirmedCaptureSlot:
+      type: string
+      nullable: true
+      enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL]
+      description: 已确认或用户指定的采集图位;低置信度待确认时可为 null。
     DetectionSlot:
       type: string
       enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL, UNKNOWN]
@@ -142,7 +147,7 @@ components:
       required: [object_key, upload_url, expires_at, max_size_bytes, allowed_content_types]
       properties:
         object_key: { type: string }
-        upload_url: { type: string }
+        upload_url: { type: string, format: uri }
         sts: { type: object, additionalProperties: true }
         expires_at: { type: string, format: date-time }
         max_size_bytes: { type: integer, example: 10485760 }
@@ -150,12 +155,41 @@ components:
           type: array
           items: { type: string }
           example: ["image/jpeg", "image/png", "image/heic"]
+    CollectProgressSlotCounts:
+      type: object
+      required: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL]
+      properties:
+        OVERALL: { type: integer, minimum: 0, example: 1 }
+        CORNER: { type: integer, minimum: 0, example: 2 }
+        HARDWARE: { type: integer, minimum: 0, example: 1 }
+        SECTION: { type: integer, minimum: 0, example: 1 }
+        DRAINAGE: { type: integer, minimum: 0, example: 0 }
+        SEAL: { type: integer, minimum: 0, example: 1 }
+    CollectRequiredProgress:
+      type: object
+      required: [required_slots_total, required_slots_completed, all_required_captured, missing_slots]
+      properties:
+        required_slots_total: { type: integer, minimum: 0, example: 6 }
+        required_slots_completed: { type: integer, minimum: 0, example: 4 }
+        all_required_captured: { type: boolean }
+        missing_slots:
+          type: array
+          items: { $ref: "#/components/schemas/CaptureSlot" }
+          example: [DRAINAGE, SEAL]
+    CollectProgress:
+      type: object
+      required: [slot_counts, required_progress]
+      properties:
+        slot_counts:
+          $ref: "#/components/schemas/CollectProgressSlotCounts"
+        required_progress:
+          $ref: "#/components/schemas/CollectRequiredProgress"
     ImageRegistration:
       type: object
       required: [image_id, slot, upload_status, quality_status]
       properties:
         image_id: { type: string }
-        slot: { $ref: "#/components/schemas/CaptureSlot" }
+        slot: { $ref: "#/components/schemas/ConfirmedCaptureSlot" }
         upload_status: { type: string, enum: [UPLOADING, UPLOADED, UPLOAD_FAILED, DELETED] }
         quality_status: { type: string, enum: [QUALITY_PENDING, QUALITY_PASSED, QUALITY_REJECTED] }
         detect_slot_status:
@@ -192,9 +226,9 @@ components:
         label: { type: string }
         report_version: { type: integer }
         collect_progress:
-          type: object
-          description: 各图位已采集张数 + 必选完成度(供采集页进度环)
-          additionalProperties: true
+          allOf:
+            - $ref: "#/components/schemas/CollectProgress"
+          description: 各图位已采集张数与必选图位完成度,供采集页进度环与缺口提示复用。
         created_at: { type: string, format: date-time }
         completed_at: { type: string, nullable: true, format: date-time }
   responses:
