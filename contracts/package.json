@@ -11,7 +11,7 @@
   "scripts": {
     "lint": "spectral lint openapi.yaml cv-service.yaml --ruleset .spectral.yaml",
     "mock": "prism mock openapi.yaml --port 4010",
-    "mock:detached": "node -e \"const { spawn } = require('node:child_process'); const { join } = require('node:path'); const prismEntry = join(process.cwd(), 'node_modules', '@stoplight', 'prism-cli', 'dist', 'index.js'); const child = spawn(process.execPath, [prismEntry, 'mock', 'openapi.yaml', '--port', '4010'], { detached: true, stdio: 'ignore', windowsHide: true }); child.unref(); console.log(`Prism mock started on port 4010 (pid: ${child.pid})`);\"",
+    "mock:detached": "node ./scripts/mock-detached.mjs",
     "test": "vitest run"
   },
   "devDependencies": {
