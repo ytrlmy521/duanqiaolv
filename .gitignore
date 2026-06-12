@@ -1,2 +1,26 @@
 .playwright-mcp/
 .superpowers/
+
+# Node (前端 Taro / 契约)
+node_modules/
+dist/
+.cache/
+*.log
+
+# Java (services/api)
+target/
+build/
+*.class
+.gradle/
+
+# Python (services/cv)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
