@@ -1,0 +1,106 @@
+openapi: 3.0.3
+info:
+  title: 窗鉴 CV 内部服务契约(Java ↔ Python)
+  version: 0.1.0
+  description: 无状态 CV 服务。输入图引用,输出确定性测量与质检指标。对应技术方案 13.2/13.3。
+servers:
+  - url: http://cv:8000
+tags:
+  - name: quality
+  - name: measurement
+paths:
+  /quality-check:
+    post:
+      tags: [quality]
+      operationId: cvQualityCheck
+      summary: 单图质量门控
+      description: 对单图执行确定性质检,返回质检细项、是否通过以及建议动作。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_ref]
+              properties:
+                image_ref: { type: string, description: object_key 或可取图的引用 }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [image_id, passed, checks, action, reshoot_hint]
+                properties:
+                  image_id: { type: string }
+                  passed: { type: boolean }
+                  checks:
+                    type: object
+                    required: [sharpness, exposure, occlusion, subject_present, resolution_ok]
+                    properties:
+                      sharpness:
+                        type: object
+                        required: [score, passed]
+                        properties:
+                          score: { type: number }
+                          passed: { type: boolean }
+                      exposure: { type: string, enum: [ok, overexposed, underexposed, backlit] }
+                      occlusion:
+                        type: object
+                        required: [detected]
+                        properties:
+                          detected: { type: boolean }
+                      subject_present: { type: boolean }
+                      resolution_ok: { type: boolean }
+                  action: { type: string, enum: [accept, reject_reshoot] }
+                  reshoot_hint: { type: string }
+              example:
+                image_id: "img_1"
+                passed: true
+                checks:
+                  sharpness: { score: 0.82, passed: true }
+                  exposure: ok
+                  occlusion: { detected: false }
+                  subject_present: true
+                  resolution_ok: true
+                action: accept
+                reshoot_hint: ""
+  /measure:
+    post:
+      tags: [measurement]
+      operationId: cvMeasure
+      summary: 确定性测量(按 slot 返回对应测量值)
+      description: 根据图位类型执行对应的确定性 CV 测量,输出结构化测量值供 Java 编排层消费。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_ref, slot]
+              properties:
+                image_ref: { type: string }
+                slot: { type: string, enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL] }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [image_id, measurements]
+                properties:
+                  image_id: { type: string }
+                  measurements:
+                    type: object
+                    properties:
+                      visible_frame_to_glass_ratio: { type: number }
+                      corner_glue_line_width_px: { type: number }
+                      corner_glue_line_width_mm: { type: number }
+                      step_misalignment_px: { type: number }
+                      drainage_open_holes_detected: { type: integer }
+                      balance_cap_detected: { type: boolean }
+              example:
+                image_id: "img_corner_1"
+                measurements: { corner_glue_line_width_px: 9.6, corner_glue_line_width_mm: 0.8, step_misalignment_px: 2.1 }

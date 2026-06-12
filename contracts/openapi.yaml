@@ -137,6 +137,55 @@ components:
         score: { type: integer }
         date: { type: string, format: date-time }
         imgs: { type: integer }
+    AssessmentListItem:
+      type: object
+      required: [assessment_id, label, report_type, date, imgs]
+      properties:
+        assessment_id: { type: string }
+        label: { type: string }
+        report_type: { type: string, enum: [full, partial, unauthentic] }
+        tier: { $ref: "#/components/schemas/ReportTier" }
+        score: { type: integer }
+        date: { type: string, format: date-time }
+        imgs: { type: integer }
+    AssessmentStats:
+      type: object
+      required: [total, avg_score, pending_reshoot]
+      properties:
+        total: { type: integer }
+        avg_score: { type: integer, nullable: true }
+        pending_reshoot: { type: integer }
+    Product:
+      type: object
+      required: [product_id, title, credits, amount_fen]
+      properties:
+        product_id: { type: string }
+        title: { type: string }
+        credits: { type: integer }
+        amount_fen: { type: integer }
+    Order:
+      type: object
+      required: [order_id, product_id, channel, amount_fen, status, credits, pay_params]
+      properties:
+        order_id: { type: string }
+        product_id: { type: string }
+        channel: { type: string, enum: [wechat, apple, alipay] }
+        amount_fen: { type: integer }
+        status: { type: string, enum: [created, paid, refunded] }
+        credits: { type: integer }
+        pay_params:
+          type: object
+          additionalProperties: true
+          description: 各端拉起支付的参数占位。
+    WalletTxn:
+      type: object
+      required: [txn_id, type, amount, created_at]
+      properties:
+        txn_id: { type: string }
+        type: { type: string, enum: [consume, purchase, refund, reserve, release] }
+        amount: { type: integer }
+        ref_assessment: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
     Me:
       type: object
       required: [subject_type, device_user_id, quota]
@@ -316,6 +365,7 @@ components:
         completed_at: { type: string, nullable: true, format: date-time }
     EvidenceBox:
       type: object
+      required: [image_id, bbox, note]
       properties:
         image_id: { type: string }
         bbox:
@@ -326,71 +376,234 @@ components:
         note: { type: string }
     ScoreRange:
       type: object
+      required: [min, median, max]
       properties:
         min: { type: integer }
         median: { type: integer }
         max: { type: integer }
-    DimensionScore:
+    ReportMeasurementRow:
       type: object
-      required: [dimension, status]
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: string }
+        benchmark: { type: string, nullable: true }
+        impact: { type: string, nullable: true }
+    ReportDimensionBase:
+      type: object
+      required: [dimension, label, status]
       properties:
         dimension: { $ref: "#/components/schemas/AssessmentDimensionKey" }
         label: { type: string }
         status: { type: string, enum: [scored, abstained] }
-        score_range: { $ref: "#/components/schemas/ScoreRange" }
-        confidence: { $ref: "#/components/schemas/Confidence" }
-        variance: { type: number }
-        evidence_boxes:
-          type: array
-          items: { $ref: "#/components/schemas/EvidenceBox" }
-        challenger_flag: { type: boolean }
-        abstain_reason: { type: string, nullable: true }
-    Report:
+    ScoredDimensionBase:
+      allOf:
+        - $ref: "#/components/schemas/ReportDimensionBase"
+        - type: object
+          required: [score_range, confidence, evidence_boxes, challenger_flag]
+          properties:
+            status: { type: string, enum: [scored] }
+            score_range: { $ref: "#/components/schemas/ScoreRange" }
+            confidence: { $ref: "#/components/schemas/Confidence" }
+            variance: { type: number }
+            evidence_boxes:
+              type: array
+              minItems: 1
+              items: { $ref: "#/components/schemas/EvidenceBox" }
+            challenger_flag: { type: boolean }
+    SummaryScoredDimension:
+      allOf:
+        - $ref: "#/components/schemas/ScoredDimensionBase"
+        - type: object
+          not:
+            anyOf:
+              - required: [measurement_rows]
+              - required: [conclusion]
+    FullScoredDimension:
+      allOf:
+        - $ref: "#/components/schemas/ScoredDimensionBase"
+        - type: object
+          required: [measurement_rows, conclusion]
+          properties:
+            measurement_rows:
+              type: array
+              minItems: 1
+              items: { $ref: "#/components/schemas/ReportMeasurementRow" }
+            conclusion: { type: string }
+    AbstainedDimension:
+      allOf:
+        - $ref: "#/components/schemas/ReportDimensionBase"
+        - type: object
+          required: [abstain_reason]
+          properties:
+            status: { type: string, enum: [abstained] }
+            abstain_reason: { type: string }
+    SummaryReportDimension:
+      oneOf:
+        - $ref: "#/components/schemas/SummaryScoredDimension"
+        - $ref: "#/components/schemas/AbstainedDimension"
+    FullReportDimension:
+      oneOf:
+        - $ref: "#/components/schemas/FullScoredDimension"
+        - $ref: "#/components/schemas/AbstainedDimension"
+    ReportOverall:
       type: object
-      required: [report_type, detail, disclaimer]
+      required: [score_range, tier, confidence, hard_cap_triggered]
       properties:
+        score_range: { $ref: "#/components/schemas/ScoreRange" }
+        tier: { $ref: "#/components/schemas/ReportTier" }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+        hard_cap_triggered: { type: boolean }
+        hard_cap_reason: { type: string, nullable: true }
+    EmptyReportOverall:
+      type: object
+      maxProperties: 0
+    ReportCompleteness:
+      type: object
+      required: [complete, missing_slots, abstained_dimensions]
+      properties:
+        complete:
+          type: boolean
+          description: 是否已补齐全部候选图位/维度;不等同于 report_type,综合总分是否解锁以 report_type 与 overall 形态为准。
+        missing_slots:
+          type: array
+          items: { $ref: "#/components/schemas/CaptureSlot" }
+        abstained_dimensions:
+          type: array
+          items: { $ref: "#/components/schemas/AssessmentDimensionKey" }
+    MissingSlots:
+      type: object
+      required: [missing_slots, unlock_dimensions, required_for_overall, optional_improvements]
+      properties:
+        missing_slots:
+          type: array
+          items: { $ref: "#/components/schemas/CaptureSlot" }
+        unlock_dimensions:
+          type: array
+          items: { $ref: "#/components/schemas/UnlockDimensionKey" }
+        required_for_overall:
+          type: array
+          items: { $ref: "#/components/schemas/CaptureSlot" }
+        optional_improvements:
+          type: array
+          items: { $ref: "#/components/schemas/CaptureSlot" }
+    ConsumerSummary:
+      type: object
+      required: [headline, improvement_tips]
+      properties:
+        headline: { type: string }
+        improvement_tips:
+          type: array
+          items: { type: string }
+    ReportBase:
+      type: object
+      required: [report_version, report_type, detail, completeness, authenticity, disclaimer]
+      properties:
+        report_version: { type: integer }
         report_type: { type: string, enum: [full, partial, unauthentic] }
         detail: { type: string, enum: [summary, full] }
-        overall:
-          type: object
-          nullable: true
-          properties:
-            score_range: { $ref: "#/components/schemas/ScoreRange" }
-            tier: { $ref: "#/components/schemas/ReportTier" }
-            confidence: { $ref: "#/components/schemas/Confidence" }
-            hard_cap_triggered: { type: boolean }
-            hard_cap_reason: { type: string, nullable: true }
-        completeness:
-          type: object
-          properties:
-            complete: { type: boolean }
-            missing_slots:
-              type: array
-              items: { $ref: "#/components/schemas/CaptureSlot" }
-            abstained_dimensions:
-              type: array
-              items: { $ref: "#/components/schemas/AssessmentDimensionKey" }
-        dimensions:
-          type: array
-          items: { $ref: "#/components/schemas/DimensionScore" }
+        completeness: { $ref: "#/components/schemas/ReportCompleteness" }
         authenticity:
           type: object
+          required: [verdict, confidence]
           properties:
             verdict: { type: string, enum: [real, suspected_render, suspected_stolen, uncertain] }
             confidence: { $ref: "#/components/schemas/Confidence" }
-        consumer_summary:
-          type: object
-          properties:
-            headline: { type: string }
-            improvement_tips:
-              type: array
-              items: { type: string }
         disclaimer: { type: string }
+    SummaryFullReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [overall, dimensions, consumer_summary]
+          properties:
+            report_type: { type: string, enum: [full] }
+            detail: { type: string, enum: [summary] }
+            overall: { $ref: "#/components/schemas/ReportOverall" }
+            dimensions:
+              type: array
+              items: { $ref: "#/components/schemas/SummaryReportDimension" }
+            consumer_summary: { $ref: "#/components/schemas/ConsumerSummary" }
+    FullFullReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [overall, dimensions, consumer_summary]
+          properties:
+            report_type: { type: string, enum: [full] }
+            detail: { type: string, enum: [full] }
+            overall: { $ref: "#/components/schemas/ReportOverall" }
+            dimensions:
+              type: array
+              items: { $ref: "#/components/schemas/FullReportDimension" }
+            consumer_summary: { $ref: "#/components/schemas/ConsumerSummary" }
+    SummaryPartialReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [overall, dimensions, consumer_summary]
+          properties:
+            report_type: { type: string, enum: [partial] }
+            detail: { type: string, enum: [summary] }
+            overall: { $ref: "#/components/schemas/EmptyReportOverall" }
+            dimensions:
+              type: array
+              items: { $ref: "#/components/schemas/SummaryReportDimension" }
+            consumer_summary: { $ref: "#/components/schemas/ConsumerSummary" }
+    FullPartialReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [overall, dimensions, consumer_summary]
+          properties:
+            report_type: { type: string, enum: [partial] }
+            detail: { type: string, enum: [full] }
+            overall: { $ref: "#/components/schemas/EmptyReportOverall" }
+            dimensions:
+              type: array
+              items: { $ref: "#/components/schemas/FullReportDimension" }
+            consumer_summary: { $ref: "#/components/schemas/ConsumerSummary" }
+    SummaryUnauthenticReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [overall, dimensions, consumer_message]
+          properties:
+            report_type: { type: string, enum: [unauthentic] }
+            detail: { type: string, enum: [summary] }
+            overall: { $ref: "#/components/schemas/EmptyReportOverall" }
+            dimensions:
+              type: array
+              maxItems: 0
+              items: { $ref: "#/components/schemas/SummaryReportDimension" }
+            consumer_message: { type: string }
+    FullUnauthenticReport:
+      allOf:
+        - $ref: "#/components/schemas/ReportBase"
+        - type: object
+          required: [overall, dimensions, consumer_message]
+          properties:
+            report_type: { type: string, enum: [unauthentic] }
+            detail: { type: string, enum: [full] }
+            overall: { $ref: "#/components/schemas/EmptyReportOverall" }
+            dimensions:
+              type: array
+              maxItems: 0
+              items: { $ref: "#/components/schemas/FullReportDimension" }
+            consumer_message: { type: string }
+    Report:
+      oneOf:
+        - $ref: "#/components/schemas/SummaryFullReport"
+        - $ref: "#/components/schemas/FullFullReport"
+        - $ref: "#/components/schemas/SummaryPartialReport"
+        - $ref: "#/components/schemas/FullPartialReport"
+        - $ref: "#/components/schemas/SummaryUnauthenticReport"
+        - $ref: "#/components/schemas/FullUnauthenticReport"
     ReportShare:
       type: object
+      required: [share_id, share_url, expires_at, permission]
       properties:
         share_id: { type: string }
-        share_url: { type: string }
+        share_url: { type: string, format: uri }
         expires_at: { type: string, format: date-time }
         permission: { type: string, enum: [public_readonly] }
   responses:
@@ -511,7 +724,116 @@ paths:
                 recent_assessments:
                   - { assessment_id: "as_1", label: "客厅推拉主窗", tier: 良好, score: 79, date: "2026-06-10T00:00:00Z", imgs: 6 }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /quota:
+    get:
+      tags: [billing]
+      operationId: getQuota
+      summary: 免费+付费余额
+      description: 返回当前主体的免费剩余次数、免费重置时间、付费余额与已预留次数。
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quota" }
+              example: { free_remaining: 3, free_reset_at: "2026-07-01T00:00:00Z", paid_balance: 10, reserved_count: 1 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /products:
+    get:
+      tags: [billing]
+      operationId: listProducts
+      summary: 次数包商品
+      description: 返回当前可售的检测次数包商品列表。
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+              example: [{ product_id: "p10", title: "10 次包", credits: 10, amount_fen: 1990 }]
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /orders:
+    post:
+      tags: [billing]
+      operationId: createOrder
+      summary: 下单
+      description: 基于指定商品和支付渠道创建订单,返回订单信息与拉起支付所需参数。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_id, channel]
+              properties:
+                product_id: { type: string }
+                channel: { type: string, enum: [wechat, apple, alipay] }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+              example: { order_id: "o_1", product_id: "p10", channel: wechat, amount_fen: 1990, status: created, credits: 10, pay_params: {} }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /payments/callback/{channel}:
+    post:
+      tags: [billing]
+      operationId: paymentCallback
+      security: []
+      summary: 支付回调(幂等,按签名校验)
+      description: 接收支付渠道的异步结果通知,按渠道签名校验并做幂等入账。
+      parameters:
+        - { name: channel, in: path, required: true, schema: { type: string, enum: [wechat, apple, alipay] } }
+      responses:
+        "200": { description: 已处理 }
+  /wallet/transactions:
+    get:
+      tags: [billing]
+      operationId: listWalletTransactions
+      summary: 余额流水
+      description: 返回付费余额的消费、购买、退款与预留流水。
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/WalletTxn" }
+              example: [{ txn_id: "t_1", type: consume, amount: -1, ref_assessment: "as_1", created_at: "2026-06-10T00:00:00Z" }]
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /assessments:
+    get:
+      tags: [history]
+      operationId: listAssessments
+      summary: 历史列表(支持 tier 筛选 / 分页)
+      description: 返回当前主体可见的评测历史列表,支持按档位筛选与游标分页。
+      parameters:
+        - { name: tier, in: query, required: false, schema: { $ref: "#/components/schemas/ReportTier" } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/AssessmentListItem" }
+                  next_cursor: { type: string, nullable: true }
+              example:
+                items:
+                  - { assessment_id: "as_1", label: "客厅推拉主窗", report_type: full, tier: 良好, score: 79, date: "2026-06-10T00:00:00Z", imgs: 6 }
+                  - { assessment_id: "as_2", label: "次卧固定窗", report_type: partial, date: "2026-06-11T00:00:00Z", imgs: 2 }
+                next_cursor: "cur_2"
+        "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [collect]
       operationId: createAssessment
@@ -687,6 +1009,45 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         "204": { description: deleted }
+  /assessments:stats:
+    get:
+      tags: [history]
+      operationId: getAssessmentStats
+      summary: 聚合统计(已检测窗数/平均分/待补拍项)
+      description: 返回历史页顶部需要的统计摘要,用于展示总检测数、平均评分与待补拍项数量。
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssessmentStats" }
+              example: { total: 3, avg_score: 77, pending_reshoot: 1 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /assessments/{id}/missing-slots:
+    get:
+      tags: [history]
+      operationId: getMissingSlots
+      summary: 缺失图位与可解锁维度
+      description: 计算当前评测仍缺失的图位,以及补拍后可解锁的维度与综合总分所需图位。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MissingSlots" }
+              example:
+                missing_slots: [SECTION, DRAINAGE]
+                unlock_dimensions: [D9_WALL_THICKNESS, D9_THERMAL_BREAK, D6_DRAINAGE]
+                required_for_overall: []
+                optional_improvements: [SECTION, DRAINAGE, SEAL]
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /assessments/{id}/submit:
     post:
       tags: [assessment]
@@ -773,17 +1134,43 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Report" }
-              example:
-                report_type: full
-                detail: summary
-                overall: { score_range: { min: 75, median: 79, max: 83 }, tier: 良好, confidence: high, hard_cap_triggered: false }
-                completeness: { complete: false, missing_slots: [SECTION], abstained_dimensions: [D9] }
-                dimensions:
-                  - { dimension: D4, label: "拼角工艺", status: scored, score_range: { min: 68, median: 72, max: 76 }, confidence: high, variance: 1.0, evidence_boxes: [{ image_id: "img_corner_1", bbox: [55, 26, 96, 92], note: "胶线 0.8mm,略粗于标准" }], challenger_flag: false }
-                  - { dimension: D9, label: "壁厚/隔热条", status: abstained, abstain_reason: "未采集型材断面图位,补拍后可解锁" }
-                authenticity: { verdict: real, confidence: high }
-                consumer_summary: { headline: "整体可靠,五金与喷涂突出", improvement_tips: ["拼角胶线偏粗", "密封胶条转角轻微塌陷"] }
-                disclaimer: "本结果为辅助参考,非专业鉴定或法律依据。"
+              examples:
+                full_report:
+                  value:
+                    report_version: 2
+                    report_type: full
+                    detail: summary
+                    overall: { score_range: { min: 75, median: 79, max: 83 }, tier: 良好, confidence: high, hard_cap_triggered: false }
+                    completeness: { complete: true, missing_slots: [], abstained_dimensions: [] }
+                    dimensions:
+                      - { dimension: D4, label: "拼角工艺", status: scored, score_range: { min: 68, median: 72, max: 76 }, confidence: high, variance: 1.0, evidence_boxes: [{ image_id: "img_corner_1", bbox: [55, 26, 96, 92], note: "胶线 0.8mm,略粗于标准" }], challenger_flag: false }
+                    authenticity: { verdict: real, confidence: high }
+                    consumer_summary: { headline: "整体可靠,五金与喷涂突出", improvement_tips: ["拼角胶线偏粗", "密封胶条转角轻微塌陷"] }
+                    disclaimer: "本结果为辅助参考,非专业鉴定或法律依据。"
+                partial_report:
+                  value:
+                    report_version: 1
+                    report_type: partial
+                    detail: summary
+                    overall: {}
+                    completeness: { complete: false, missing_slots: [OVERALL, CORNER, HARDWARE], abstained_dimensions: [D9] }
+                    dimensions:
+                      - { dimension: D1, label: "型材诚意", status: scored, score_range: { min: 70, median: 74, max: 78 }, confidence: medium, variance: 1.5, evidence_boxes: [{ image_id: "img_overall_1", bbox: [80, 30, 150, 90], note: "框玻比 0.22,框面适中偏纤细" }], challenger_flag: false }
+                      - { dimension: D9, label: "壁厚/隔热条", status: abstained, abstain_reason: "未采集型材断面图位,补拍后可解锁" }
+                    authenticity: { verdict: real, confidence: high }
+                    consumer_summary: { headline: "已生成局部评测结果", improvement_tips: ["补拍整窗图解锁综合总分", "补拍拼角与五金图完善关键维度"] }
+                    disclaimer: "本结果为辅助参考,非专业鉴定或法律依据。"
+                unauthentic_report:
+                  value:
+                    report_version: 1
+                    report_type: unauthentic
+                    detail: summary
+                    overall: {}
+                    completeness: { complete: false, missing_slots: [], abstained_dimensions: [] }
+                    dimensions: []
+                    authenticity: { verdict: suspected_render, confidence: high }
+                    consumer_message: "我们无法确认这是实物照片,暂时给不出评测结果"
+                    disclaimer: "本结果为辅助参考,非专业鉴定或法律依据。"
   /assessments/{id}/report:share:
     post:
       tags: [report]
