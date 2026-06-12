@@ -1,8 +1,9 @@
 # 窗鉴 · 系统窗 AI 自动评分系统 · 产品需求文档（PRD）
 
-> 版本 v0.1（草稿 · 编写中）｜ 范围:铝合金系统窗/门窗 ｜ 场景:ToC 消费者拍照自检
-> 配套文档:《铝合金系统窗 AI 自动评分系统 · 技术方案》(下称**《技术方案》**)、《窗鉴 UI Design》(10 屏)
+> 版本 v0.2（草稿 · 已回填 MVP 后端接入缺口评审）｜ 范围:铝合金系统窗/门窗 ｜ 场景:ToC 消费者拍照自检
+> 配套文档:《铝合金系统窗 AI 自动评分系统 · 技术方案》(下称**《技术方案》**)、《窗鉴 UI Design》(10 屏)、《窗鉴 MVP 后端接入缺口评审》(`docs/superpowers/specs/2026-06-12-mvp-backend-gap-review-design.md`,下称**《评审》**)
 > 本文档面向**服务端开发**,目标是把技术方案的评分逻辑与 UI 的交互流程,落成可直接接入的功能需求、接口契约与数据模型。
+> v0.2 变更:回填《评审》的 P0/P1 缺口——异常状态屏幕映射、图片生命周期状态枚举、失败响应结构(质检/真实性)、status 字段固化、不可鉴定报告态、删除隐私清理、试用版最低闭环、限流错误细分,新增**附录 D · Prompt Pack v0.1**。标注 `〔评审回填〕`。
 
 ---
 
@@ -33,6 +34,7 @@
 | 10 | 全局非功能需求 | 后端 / 运维 |
 | 11 | 状态机与错误码总表 | 后端 / 前端 |
 | 附录 A/B/C | API 规格 / 数据模型 / 维度判据 | 后端 |
+| 附录 D | Prompt Pack v0.1(Pass A/B/C/Challenger/Aggregator + 输出 Schema) | 后端 / 算法 |
 
 ### 0.2 名词表
 
@@ -126,6 +128,30 @@
 
 > 该表是前端/QA 的索引:前端按屏找接口,QA 按屏验收,后端按下方各能力域章节实现。每个能力域章节会再展开它服务了哪些屏幕的哪些状态。
 
+### 2.3 异常状态屏幕映射表〔评审回填〕
+
+现有 10 屏覆盖**正常主链路**,但服务端接入时每个边界状态都必须有前端承载(《评审》2.3)。下表把后端状态/错误映射到必须存在的 UI 承载,并标 P0(阻塞后端联调)/ P1(可补稿)。**所有异常承载都遵守核心铁律:失败即打回/弃权/锁定/重试,绝不给低分伪装结论。**
+
+| 后端状态 / 错误 | 必须的 UI 承载 | 优先级 | 关联章节 |
+|---|---|---|---|
+| `401 LOGIN_REQUIRED` / `402 QUOTA_EXCEEDED` | 全局账号/配额弹层(首页、提交、报告解锁复用) | **P0** | 3 / 9 |
+| 设备态 / 登录态 / 免费剩余次数 | 首页配额与登录态展示 | **P0** | 3 / 9 |
+| 登录后数据迁移完成 | 「记录已同步到账号」提示 | P1 | 3 |
+| `QUALITY_REJECTED`(提交前硬打回) | 提交前质检拦截页(失败图位+原因+重拍 CTA) | **P0** | 5 |
+| `AUTHENTICITY_FAILED` | 「无法鉴定真实性」报告态(无总分/无维度分) | **P0** | 5 / 7 |
+| `QUEUED`/`QUALITY_GATE`/`AGGREGATING` | 测量页扩展为状态机组件(非只「测量中」) | **P0** | 6 |
+| `FAILED` / `VLM_UNAVAILABLE` / 超时 | 可重试失败态 | **P0** | 6 |
+| 图片 `UPLOADING/QUALITY_PENDING/SLOT_DETECTING` 等 | 图片状态 chip | **P0** | 4 |
+| `SLOT_LOW_CONFIDENCE` | 低置信手动改图位交互 | **P0** | 4 |
+| OSS 上传失败 / 证据图加载失败 | 上传失败重试、证据图占位 | P1 | 4 / 7 |
+| 报告分享/导出结果、分享链接过期 | 分享导出结果态 | P1 | 7 |
+| 删除确认 + 隐私清理反馈 | 删除二次确认与「图片报告一并删除」提示 | P1 | 8 / 10 |
+| 补全后报告已更新 / 重算失败 | 「报告已更新」提示、重算失败重试 | P1 | 8 |
+| `RATE_LIMITED` / `CONCURRENT_LIMIT_EXCEEDED` 等 | 限流/并发过多提示 | **P0**(限流)/ P1(文案细分) | 9 |
+
+> **P0 必补 6 项**(《评审》4):全局账号/配额弹层、提交前质检硬打回页、真实性失败不出分报告态、评测失败/超时/模型不可用重试态、Prompt Pack v0.1 与输出 Schema(附录 D)、图片状态枚举与低置信手动确认。
+> P0 项为后端联调前置依赖;P1 项可在 UI 补稿中加入,不阻塞后端主链路。
+
 ---
 
 ## 3. 能力域 · 用户与鉴权
@@ -189,6 +215,41 @@
 - 同一手机号在 A 端检测、B 端登录后能看到 A 端的检测记录(经迁移/同步)。
 - 设备态用户点「跨端同步/付费解锁」时,被 `401 LOGIN_REQUIRED` 拦截并弹登录。
 - 迁移幂等:重复触发迁移不产生重复历史。
+
+### 3.7 `GET /me` 响应字段固化〔评审回填〕
+
+供首页一次性渲染登录态 + 配额,前端据此决定是否展示登录入口/剩余次数:
+
+```json
+{
+  "subject_type": "device | user",
+  "device_user_id": "string",
+  "user_id": "string | null",
+  "phone_masked": "138****8888 | null",
+  "wechat_bound": false,
+  "quota": { "free_remaining": 3, "paid_balance": 10, "free_reset_at": "ISO" },
+  "recent_assessments": [ { "assessment_id": "string", "label": "string", "tier": "良好", "score": 79, "date": "ISO", "imgs": 6 } ]
+}
+```
+
+### 3.8 账号/配额前端状态映射表〔评审回填〕
+
+一个**全局账号/配额弹层**,被首页、提交测量、报告解锁三处复用:
+
+| 触发 | 后端信号 | 弹层形态 |
+|---|---|---|
+| 设备态访问需登录能力(跨端同步/付费) | `401 LOGIN_REQUIRED` | 登录引导(手机验证码 + 微信入口) |
+| 发起评测时余额为 0 | `402 QUOTA_EXCEEDED` | 据 `recommended_action` 展示:登录领免费 / 购买次数包 / 等待月初重置 |
+| 登录成功且发生迁移 | `login` 返回 `migrated: true` | 「N 条本机记录已同步到账号」 |
+
+**`402 QUOTA_EXCEEDED` 响应结构**:
+```json
+{
+  "code": "QUOTA_EXCEEDED",
+  "quota_snapshot": { "free_remaining": 0, "paid_balance": 0, "free_reset_at": "ISO" },
+  "recommended_action": "login | purchase | wait_reset"
+}
+```
 
 ---
 
@@ -255,11 +316,48 @@
 | 单次评测总图上限 | 30 张 | 防滥用,配合配额 |
 | 留存期限 | 见第 10 章合规 | 与隐私/删除权相关 |
 
-### 4.6 关键接口(摘要)
+### 4.6 图片生命周期状态枚举〔评审回填〕
+
+每张图有独立生命周期,前端据此画「上传中/质检中/识别中」chip(《评审》3.2)。`upload_status` / `quality_status` / `detect_slot_status` 三条状态轴并行:
+
+| 状态轴 | 枚举 | 说明 |
+|---|---|---|
+| 上传 | `UPLOADING` → `UPLOADED` / `UPLOAD_FAILED` | OSS 直传结果 |
+| 质检 | `QUALITY_PENDING` → `QUALITY_PASSED` / `QUALITY_REJECTED` | L2 单图门控 |
+| 识别(随手上传) | `SLOT_DETECTING` → `SLOT_CONFIRMED` / `SLOT_LOW_CONFIDENCE` | 自动识别角度 |
+| 终态 | `DELETED` | 删除/替换 |
+
+- `SLOT_LOW_CONFIDENCE` 必须有前端「手动改图位」交互(P0)。
+- `selected_for_measurement: bool` 标记同图位多张择优的入选项(4.7)。
+
+### 4.7 接口字段固化〔评审回填〕
+
+**`GET /upload-credential`** 返回:
+```json
+{ "object_key": "string", "upload_url": "string", "sts": { "...": "可选 STS 临时凭证" },
+  "expires_at": "ISO", "max_size_bytes": 10485760, "allowed_content_types": ["image/jpeg","image/png","image/heic"] }
+```
+
+**`POST /assessments/{id}/images`** 返回:
+```json
+{ "image_id": "string", "slot": "OVERALL|...|UNKNOWN", "upload_status": "UPLOADED",
+  "quality_status": "QUALITY_PENDING", "detect_slot_status": "SLOT_CONFIRMED|SLOT_DETECTING|null",
+  "selected_for_measurement": true }
+```
+
+**`POST /images:detect-slot`** 返回:
+```json
+{ "slot": "SECTION", "confidence": 0.92,
+  "alternatives": [ { "slot": "OVERALL", "confidence": 0.05 } ],
+  "requires_user_confirmation": false }
+```
+`requires_user_confirmation=true`(低置信)时,前端必须让用户手动确认/改图位。
+
+### 4.8 关键接口(摘要)
 
 `POST /assessments`、`GET /upload-credential`、`POST /assessments/{id}/images`、`POST /images:detect-slot`、`DELETE /assessments/{id}/images/{imageId}`、`GET /assessments/{id}`(含采集进度)。
 
-### 4.7 验收标准
+### 4.9 验收标准
 
 - 全面检测:必选三图位齐全前,「开始测量」按钮置灰并提示还差几项(对应 Screen2 禁用态)。
 - 随手上传:传 1 张型材断面即可创建 partial 评测,系统识别出 `SECTION` 并列出可评维度。
@@ -309,11 +407,41 @@
 - **硬规则**(技术方案 8.3):判定为渲染/盗图冒充 → **整份不出分**,返回「无法鉴定真实性」,而非给低分。
 - 表达克制:对疑似造假**不轻易指控用户**,用「无法确认这是实物照片」这类措辞。
 
-### 5.4 关键接口(摘要)
+### 5.4 失败响应结构与检查枚举〔评审回填〕
 
-`POST /images/{id}/quality-check`(单图即时门控,供 Screen3)、质检与真实性结果随 `GET /assessments/{id}/status` 与报告一并返回。
+**质量检查项枚举**(单图 `failed_checks[]` 取值):
+`BLURRY` / `UNDEREXPOSED` / `OVEREXPOSED` / `BACKLIT` / `OCCLUDED` / `SUBJECT_MISSING` / `INCOMPLETE_OBJECT` / `RESOLUTION_TOO_LOW` / `INCONSISTENT_OBJECT`(多图非同窗)/ `SUSPECTED_RENDER`。
 
-### 5.5 验收标准
+**`QUALITY_REJECTED`(422)响应**——提交前硬打回,失败不进测量、不扣配额:
+```json
+{
+  "code": "QUALITY_REJECTED",
+  "assessment_id": "string",
+  "blocked_slots": ["CORNER"],
+  "details": [
+    { "image_id": "string", "slot": "CORNER", "failed_checks": ["BLURRY","UNDEREXPOSED"],
+      "reshoot_hint": "拼角照太糊,请在自然光下靠近重拍", "can_retry": true }
+  ]
+}
+```
+
+**`AUTHENTICITY_FAILED`(409)响应**——不出分、不扣费、措辞克制:
+```json
+{
+  "code": "AUTHENTICITY_FAILED",
+  "verdict": "suspected_render | suspected_stolen | uncertain",
+  "confidence": "high | medium | low",
+  "reason_codes": ["TOO_PERFECT_HIGHLIGHT","NO_ENV_REFLECTION"],
+  "consumer_message": "我们无法确认这是实物照片,暂时给不出评测结果",
+  "charged": false
+}
+```
+
+### 5.5 关键接口(摘要)
+
+`POST /images/{id}/quality-check`(单图即时门控,供 Screen3)、质检与真实性结果随 `GET /assessments/{id}/status` 与报告一并返回;硬打回/真实性失败分别以 `QUALITY_REJECTED` / `AUTHENTICITY_FAILED` 返回(见 5.4)。
+
+### 5.6 验收标准
 
 - 暗光下拍摄:Screen3 弹非阻塞提示,但仍能按下快门并留存该图。
 - 提交测量时若某必选图过糊:被 L2 拦截,提示重拍该图位,不进入测量、报告无该维度低分。
@@ -391,18 +519,45 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 
 ### 6.4 进度与轮询协议(F6.x · 服务 Screen4)
 
-客户端提交后轮询 `GET /assessments/{id}/status`,响应携带:
+客户端提交后轮询 `GET /assessments/{id}/status`。**字段固化**(《评审》3.4),前端据此驱动「测量状态机组件」(不止「测量中」一态):
 
 | 字段 | 含义 | 驱动 UI |
 |---|---|---|
-| `state` | 上述状态机枚举 | 决定停留/跳转 |
+| `state` | 状态机枚举(6.1) | 决定停留/跳转 |
 | `progress` | 0–100 整体进度 | 进度条 62% |
 | `eta_seconds` | 预计剩余秒 | 「预计剩余 00:12」 |
+| `next_poll_ms` | 下次轮询间隔 | 动态调速 |
+| `current_stage` | 当前流水线阶段(`QUEUED/QUALITY_GATE/MEASURING/AGGREGATING`) | 阶段文案 |
 | `dimensions[]` | 各维度 `{label, phase: done\|active\|pending}` | 维度 chip 点亮 |
+| `quota_reservation` | 配额预占状态(`reserved/confirmed/released`) | 调试/对账 |
 | `result_ready` | 报告是否就绪 | true 时拉报告 |
+| `failure_reason` | 失败原因码(`VLM_UNAVAILABLE`/`TIMEOUT`/...) | 失败态文案 |
+| `retryable` | 是否可重试 | 显示「重试」按钮 |
 
-- 轮询节奏:【待确认】**默认前端每 1.5–2s 轮询一次**,服务端可在响应里下发 `next_poll_ms` 动态调速。
-- 进度为**确定性进度**(基于已完成维度数/总维度数 + 阶段权重),非伪进度。
+#### 状态 → UI 文案映射〔评审回填〕
+
+| `state` | 前端承载 | 文案示例 | 可操作 |
+|---|---|---|---|
+| `QUEUED` | 排队中 | 「正在排队,马上开始」 | 等待 |
+| `QUALITY_GATE` | 质检中 | 「核验照片清晰度」 | 等待 |
+| `MEASURING` | 测量中(Screen4) | 「逐项核验拼角与喷涂工艺」 | 等待 |
+| `AGGREGATING` | 聚合中 | 「正在汇总评分」 | 等待 |
+| `COMPLETED` | 跳报告 | — | 看报告 |
+| `BLOCKED_RESHOOT` | 回采集页 | 「这几张需要重拍」 | 去重拍 |
+| `BLOCKED_AUTHENTICITY` | 不可鉴定态 | 「无法鉴定真实性」 | 看说明 |
+| `FAILED`(`retryable`) | 可重试失败 | 「分析中断,可重试」 | 重试 |
+
+- 轮询节奏:【待确认】**默认每 1.5–2s 一次**,以服务端 `next_poll_ms` 为准。
+- 进度为**确定性进度**(已完成维度数/总维度数 + 阶段权重),非伪进度,**单调不回退**。
+
+#### `POST /assessments/{id}/submit` 幂等行为〔评审回填〕
+
+| 重复提交时任务处于 | 返回 |
+|---|---|
+| 进行中(`QUEUED`..`AGGREGATING`) | 同一任务当前状态(不新建) |
+| 已 `COMPLETED` | 报告引用 |
+| 质检不过 | `QUALITY_REJECTED`(5.4) |
+| 配额不足 | `QUOTA_EXCEEDED`(3.8) |
 
 ### 6.5 聚合与评分模型(技术方案 8 章落地)
 
@@ -496,6 +651,32 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 - 渲染图:报告呈现「无法鉴定真实性」,无总分、无维度分。
 - 每个非弃权维度都至少有一个 `evidence_box`。
 
+### 7.7 报告响应结构与分享字段〔评审回填〕
+
+**`GET /assessments/{id}/report`** 顶层固化:
+```json
+{
+  "report_type": "full | partial | unauthentic",
+  "detail": "summary | full",
+  "overall": { "score_range": {"min":75,"median":79,"max":83}, "tier": "良好",
+               "confidence": "high", "hard_cap_triggered": false, "hard_cap_reason": null },
+  "completeness": { "complete": false, "missing_slots": ["SECTION"], "abstained_dimensions": ["D9"] },
+  "dimensions": [ /* 见技术方案 13.4:status/score_range/confidence/evidence_boxes[]/challenger_flag/abstain_reason */ ],
+  "authenticity": { "verdict": "real", "confidence": "high" },
+  "consumer_summary": { "headline": "string", "improvement_tips": ["string"] },
+  "disclaimer": "本结果为辅助参考,非专业鉴定或法律依据。"
+}
+```
+- `report_type=unauthentic` 时:`overall` 与 `dimensions` 为空,前端走「无法鉴定真实性」态。
+- `report_type=partial` 时:`overall` 锁定(不出综合分),只返回已评维度。
+- **免责声明由服务端统一下发**(`disclaimer` 字段),前端固定露出,不自行硬编码。
+
+**`POST /assessments/{id}/report:share`** 返回:
+```json
+{ "share_id": "string", "share_url": "string", "expires_at": "ISO", "permission": "public_readonly" }
+```
+分享链接过期/无权限访问时,目标页返回明确失败态(P1)。
+
 ---
 
 ## 8. 能力域 · 历史与补全
@@ -541,6 +722,29 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 - 补 SECTION 图位后,重算解锁壁厚/隔热条两项,报告新增对应卡片,总分随归一化更新。
 - 局部报告补齐整窗+拼角+五金后,升级为完整报告并出综合总分。
 - 删除记录后,该记录及其图片按隐私策略不可再访问(第 10 章)。
+
+### 8.6 接口字段固化与删除清理〔评审回填〕
+
+**`GET /assessments/{id}/missing-slots`** 返回:
+```json
+{
+  "missing_slots": ["SECTION","DRAINAGE"],
+  "unlock_dimensions": ["D9_壁厚","D9_隔热条","D6_排水"],
+  "required_for_overall": ["OVERALL","CORNER","HARDWARE"],
+  "optional_improvements": ["SECTION","DRAINAGE","SEAL"]
+}
+```
+`required_for_overall` 列出仍缺的、解锁综合总分必须补的图位(局部→完整升级用)。
+
+**`POST /assessments/{id}/resubmit`** 返回:
+```json
+{ "assessment_id": "string", "report_version": 2, "state": "QUEUED",
+  "newly_unlocked_dimensions": ["D9_壁厚","D9_隔热条"], "charged": false }
+```
+- `charged=false`:补全重算默认不单独扣配额(8.3)。
+- MVP **只展示最新报告版本**,后台保留历史版本;补全完成对用户提示「报告已更新」(P1)。
+
+**`DELETE /assessments/{id}`** 删除语义(联动隐私,第 10 章):删除评测记录 + 关联图片(OSS)+ 中间产物(各轮评分/测量) + 使已生成的分享链接失效。删除前二次确认,文案明确「相关图片和报告将一并删除」(P1)。
 
 ---
 
@@ -609,6 +813,30 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 - 并发发起多次检测:预占机制保证不超扣免费额度。
 - 支付回调重复到达:幂等,余额只加一次。
 
+### 9.7 试用版最低闭环与字段固化〔评审回填〕
+
+**MVP 分级**(《评审》3.8):若 MVP 要开放真实 VLM 调用,**最低必须**闭环 = 免费次数 + 用尽拦截 + 限流;**支付购买页可作为商业化 MVP 单独任务拆出**(F9.1–F9.3 标 `[MVP-商业化]`,不阻塞试用主链路)。
+
+| 闭环层级 | 范围 | 阶段 |
+|---|---|---|
+| 试用最低闭环 | 免费次数展示、用尽 `402` 拦截、限流提示 | **MVP-必须** |
+| 商业化闭环 | 次数包商品、下单、支付回调发货 | MVP-商业化(可拆) |
+
+**`GET /quota`** 字段固化:
+```json
+{ "free_remaining": 3, "free_reset_at": "ISO", "paid_balance": 10, "reserved_count": 1 }
+```
+`reserved_count`:进行中任务的配额预占数(`reserve`→`confirm`/`release`,见 9.2)。
+
+**限流错误细分**(均为 `429`,前端按类型给不同文案):
+
+| code | 触发 | 前端 |
+|---|---|---|
+| `RATE_LIMITED` | 通用频率超限 | 退避重试 |
+| `CONCURRENT_LIMIT_EXCEEDED` | 并发评测数超上限 | 「有任务进行中,请稍候」 |
+| `UPLOAD_LIMIT_EXCEEDED` | 单次评测/单位时间上传超限 | 提示精简图片 |
+| `SMS_RATE_LIMITED` | 验证码发送过频 | 倒计时再试 |
+
 ---
 
 ## 10. 全局非功能需求
@@ -672,8 +900,13 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 | 409 | `IDEMPOTENT_CONFLICT` | 重复提交冲突 | 复用既有任务 |
 | 422 | `QUALITY_REJECTED` | L2 质检打回(附 `reshoot_hint`) | 提示重拍对应图位 |
 | 422 | `MIN_EVIDENCE_UNMET` | 最小证据集不满足(全面检测) | 提示补必选图位/转局部 |
-| 429 | `RATE_LIMITED` | 触发限流/防刷 | 退避重试 |
+| 429 | `RATE_LIMITED` | 通用频率超限 | 退避重试 |
+| 429 | `CONCURRENT_LIMIT_EXCEEDED` | 并发评测数超上限 | 「有任务进行中,请稍候」 |
+| 429 | `UPLOAD_LIMIT_EXCEEDED` | 上传超限 | 提示精简图片 |
+| 429 | `SMS_RATE_LIMITED` | 验证码发送过频 | 倒计时再试 |
 | 500 | `INTERNAL` / `VLM_UNAVAILABLE` | 服务/模型异常 | 可重试,不扣配额 |
+
+> `QUALITY_REJECTED`(5.4)、`AUTHENTICITY_FAILED`(5.4)、`QUOTA_EXCEEDED`(3.8)的响应体结构见对应章节;此表仅列码与处理。
 
 ---
 
@@ -718,6 +951,7 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 {
   "assessment_id": "as_123",
   "state": "MEASURING",
+  "current_stage": "MEASURING",
   "progress": 62,
   "eta_seconds": 12,
   "next_poll_ms": 1500,
@@ -727,7 +961,10 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
     { "label": "喷涂润泽", "phase": "active" },
     { "label": "五金品质", "phase": "pending" }
   ],
-  "result_ready": false
+  "quota_reservation": "reserved",
+  "result_ready": false,
+  "failure_reason": null,
+  "retryable": false
 }
 ```
 
@@ -800,6 +1037,303 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 
 ---
 
+## 附录 D. Prompt Pack v0.1〔评审回填〕
+
+> 服务端稳定接入 VLM 的硬依赖。本附录把技术方案第 4(维度判据)、5(三角验证)、6(多轮核验)、8(聚合硬降级)章落成**可执行、带版本、带输入输出 Schema** 的 Prompt 契约。所有 Prompt 与维度判据版本号必须随评测中间产物落库,用于回放与漂移排查(10.3)。
+>
+> MVP 模型:Gemini 3.5 Flash(技术方案约定)。链路:`Pass A → Pass B ×N → Pass C → Challenger → Aggregator`。
+
+### D.0 Prompt 绑定元数据(每个 Prompt 必带)
+
+| 字段 | 含义 |
+|---|---|
+| `prompt_version` | 如 `passA@v0.1`,变更必升版并跑回归集 |
+| `model` | `gemini-3.5-flash`(固定版本,防漂移) |
+| `temperature` | A/C/Challenger 低温(0–0.2 求稳);B 略高(0.3–0.5 配合自一致性采样) |
+| `input_schema` | 输入结构(图、图位、维度判据、上游产物) |
+| `output_schema` | 强制 JSON 输出结构(见 D.6) |
+| `forbidden_behavior` | 明令禁止项(防幻觉) |
+| `abstain_policy` | 何时必须弃权 |
+
+> **贯穿全 Pack 的核心铁律**:绝不评测证据中看不到的东西。任一 Pass 凡输入图中无对应可观测证据,一律弃权,禁止凭先验补全。
+
+### D.1 Pass A · 客观事实提取(`passA@v0.1`)
+
+- **职责**:只描述「图中看到了什么」,产出结构化事实清单。**禁止打分、禁止评价、禁止推断不可见结构**。
+- `temperature`: 0.1。`abstain_policy`:某图位缺失或质量不达标 → 该图位 `observations` 为空并标 `not_observable`。
+- `forbidden_behavior`:不得给任何分数/等级;不得使用「好/差/精致/廉价」等评价词;不得描述图中不存在的部件。
+
+```
+[system]
+你是门窗工艺的客观观察记录员。只陈述图像中可见的客观事实,不做任何质量评价或打分。
+铁律:看不到的东西不要写。无法从图中观察到的特征,标记为 not_observable,禁止猜测。
+
+[user]
+图位: {slot}（如 CORNER 45°拼角特写）
+待观察的可见特征清单: {observable_features}  // 来自该维度的"可观测代理特征"
+CV 客观测量(若有): {cv_measurements}  // 如 corner_glue_line_width_px=0.8
+请输出 JSON: { "observations": [ {"feature","description","visible":true|false,"image_region":[x,y,w,h]|null} ], "image_quality_note": "" }
+```
+
+### D.2 Pass B · 维度评分(`passB@v0.1`,跑 N 次自一致性)
+
+- **职责**:仅基于 Pass A 的事实清单 + 该维度分档判据评分。**不得引入 A 中没有的观察**。
+- `temperature`: 0.4(配合 N 次采样统计均值+方差;方差大→置信降,技术方案 6.1)。
+- `abstain_policy`:Pass A 中支撑该维度的关键事实为空/`not_observable` → 输出 `status:"abstained"` + `abstain_reason`,**不打分**。
+
+```
+[system]
+你是门窗工艺评分员。只能依据给定的"客观事实清单"和"分档判据"打分。
+禁止使用事实清单里没有的信息。事实不足以支撑判断时,必须弃权(abstained),不要硬打分。
+
+[user]
+维度: {dimension_code} {dimension_name}      // 如 D4 拼角工艺
+分档判据: {rubric}                           // 技术方案 4.3,优秀/良好/一般/差 + 分值区间
+客观事实清单(Pass A 输出): {observations}
+CV 测量(硬证据,若与主观判断冲突以此为准): {cv_measurements}
+请输出 JSON: { "dimension": "...", "status":"scored|abstained", "score": 0-100|null,
+  "matched_tier":"优秀|良好|一般|差|null", "evidence_refs":[观察feature], "abstain_reason": null|"..." }
+```
+
+### D.3 Pass C · 证据复核(`passC@v0.1`)
+
+- **职责**:核对 Pass B 的每个评分能否在 Pass A 事实清单里找到依据。找不到 → 撤销该评分并标记幻觉。
+- `temperature`: 0.1。
+- `forbidden_behavior`:不得新增观察、不得改分,只判定「有无依据」。
+
+```
+[system]
+你是评分稽核员。逐条检查每个维度评分是否有客观事实支撑。
+没有事实支撑的评分,标记为 hallucination 并要求撤销。不要自己补充证据。
+
+[user]
+事实清单: {observations}
+各维度评分: {passB_scores}
+请输出 JSON: { "reviews":[ {"dimension","supported":true|false,"missing_evidence":"...","action":"keep|revoke"} ] }
+```
+
+### D.4 Challenger · 对抗复核(`challenger@v0.1`)
+
+- **职责**:独立质疑每个高分点「证据是否够强、在哪个区域」,逼出虚高 → 建议下修。与 Pass C 互补(C 查有无依据,Challenger 查依据够不够强,技术方案 6.3)。
+- `temperature`: 0.2。
+
+```
+[system]
+你是挑刺的对抗评审。对每个偏高的维度评分,质问:这个高分有足够强的图像证据吗?证据在哪个区域?
+证据不足以支撑高分时,给出建议下修分值和理由。宁可保守。
+
+[user]
+维度评分+事实: {scored_with_evidence}
+请输出 JSON: { "challenges":[ {"dimension","challenge","evidence_strength":"strong|weak|none","suggest_downgrade":true|false,"suggested_score":0-100|null} ] }
+```
+
+### D.5 Aggregator · 聚合与硬降级(`aggregator@v0.1`,可为规则引擎而非 LLM)
+
+- **职责**:加权聚合 + 弃权归一化 + 硬降级封顶 + 区间分/置信(技术方案 8)。**建议用确定性规则引擎实现**(可复现、可审计),非必须用 LLM。
+- 规则:
+  1. 仅对 `status:"scored"` 维度加权;弃权维度剔除并对剩余权重**归一化**。
+  2. 应用 Challenger 下修与 Pass C 撤销后的最终维度分。
+  3. **硬降级**:命中结构性硬伤(拼角错位、排水明孔外露+粗糙塑料盖、胶条塌陷/断口、渲染/盗图)→ 总分封顶;触发须有 `evidence_box` 且置信达标(防误伤)。
+  4. 输出 `score_range{min,median,max}` + `tier` + `confidence`(由证据充分度、自一致性方差、三角一致度、challenger 综合)。
+
+### D.6 输出 JSON Schema 总览(《评审》3.5)
+
+各 Pass 产物合并后,评测任务中间产物须覆盖:
+
+```json
+{
+  "observations": [ { "dimension":"D4", "feature":"胶线宽度", "description":"...", "visible":true, "image_region":[x,y,w,h] } ],
+  "dimension_scores": [ { "dimension":"D4", "status":"scored|abstained", "score_range":{"min":68,"median":72,"max":76},
+                          "confidence":"high|medium|low", "variance":0.0, "matched_tier":"良好", "abstain_reason":null } ],
+  "evidence_boxes": [ { "dimension":"D4", "image_id":"...", "bbox":[x,y,w,h], "note":"胶线偏粗" } ],
+  "challenger_flags": [ { "dimension":"D4", "evidence_strength":"weak", "suggested_score":70 } ],
+  "hard_cap_recommendations": [ { "rule":"corner_step_misalignment", "cap":55, "evidence_box":{...}, "confidence":"high" } ]
+}
+```
+
+每个**已评分维度**至少一个 `evidence_box`(与 7.3 一致);弃权维度有 `abstain_reason`。
+
+### D.7 版本与回放
+
+- 每次评测落库:各 Pass 的 `prompt_version`、`model`、`temperature`、原始输入与输出、维度判据版本。
+- VLM 版本/Prompt 变更 → 升版 + 跑回归集,变更必跑(10.3 漂移监控)。
+- `[二期]` 多策略/多模型集成;`[长期]` 锚点图集 few-shot 规模化、专家对标重校准判据与权重。
+
+### D.8 完整示例:D4 拼角工艺(锚点 few-shot + 全链路 I/O)
+
+> 以技术方案 4.3 的 D4 判据为标尺,走一遍 `Pass A → Pass B ×3 → Pass C → Challenger → Aggregator`。数值与 UI Screen6 的 D4 卡片对齐(72 分 / 胶线 0.8mm / 阶梯感轻微 / 置信高),便于设计↔方案↔Prompt 三方核对。
+
+#### D.8.1 D4 分档锚点判据(注入 Pass B 的 `rubric`)
+
+| 档位 | 可观测判据(锚点描述,MVP 用专家口述 + 少量代表图 few-shot) | 分值区间 |
+|---|---|---|
+| 优秀 | 胶线细如发丝、均匀渗出有光泽、无阶梯、缝隙连续 | 85–100 |
+| 良好 | 胶线较细均匀、轻微不连续、无明显阶梯 | 70–84 |
+| 一般 | 胶线偏粗或不均、局部有阶梯感 | 50–69 |
+| 差 | 拼角粗糙、明显阶梯/错位、缝隙断裂 | 0–49(触发硬降级,见 8.3 / D.5) |
+
+- **CV 硬证据标定**:CV 测得 `corner_glue_line_width_px`,经标定(已知型材宽度或参照物像素比)换算为 mm。优秀标准 ≤0.5mm。**VLM 主观判断与 CV 冲突时以 CV 下修**(技术方案 5.2)。
+
+#### D.8.2 输入
+
+```json
+{
+  "slot": "CORNER",
+  "dimension": "D4_corner_joint",
+  "rubric": { /* D.8.1 四档 */ },
+  "cv_measurements": { "corner_glue_line_width_px": 9.6, "calibrated_mm": 0.8, "step_misalignment_px": 2.1 }
+}
+```
+
+#### D.8.3 Pass A 输出(客观事实,无评分)
+
+```json
+{
+  "observations": [
+    { "feature": "45°胶线", "description": "拼角处可见一条连续胶线,宽度均匀,略宽于发丝", "visible": true, "image_region": [55,26,96,92] },
+    { "feature": "阶梯/错位", "description": "两段型材交界处有极轻微高低差,未见明显错位", "visible": true, "image_region": [70,40,40,30] },
+    { "feature": "缝隙连续性", "description": "缝隙连续,无断裂", "visible": true, "image_region": [55,26,96,92] },
+    { "feature": "光泽", "description": "胶面有一定光泽,非干涩", "visible": true, "image_region": [60,30,80,60] }
+  ],
+  "image_quality_note": "清晰,光线均匀"
+}
+```
+
+#### D.8.4 Pass B ×3 输出(自一致性 → 均值+方差)
+
+| 轮次 | score | matched_tier | 说明 |
+|---|---|---|---|
+| 1 | 73 | 良好 | 胶线均匀但偏粗于优秀标准 |
+| 2 | 71 | 良好 | 轻微阶梯感,缝隙连续 |
+| 3 | 72 | 良好 | CV 0.8mm > 0.5mm,主观「良好」与硬证据一致,不上修 |
+
+→ 均值 72,方差小(2 分内),三档一致 → **置信高**。单轮样例:
+```json
+{ "dimension":"D4_corner_joint", "status":"scored", "score":72, "matched_tier":"良好",
+  "evidence_refs":["45°胶线","阶梯/错位","缝隙连续性"], "abstain_reason":null }
+```
+
+#### D.8.5 Pass C 输出(证据复核)
+
+```json
+{ "reviews":[ { "dimension":"D4_corner_joint", "supported":true, "missing_evidence":null, "action":"keep" } ] }
+```
+
+#### D.8.6 Challenger 输出(对抗复核)
+
+```json
+{ "challenges":[ { "dimension":"D4_corner_joint", "challenge":"72分的「良好」是否被胶线偏粗证伪?",
+  "evidence_strength":"strong", "suggest_downgrade":false, "suggested_score":72 } ] }
+```
+> CV 0.8mm 是强证据,72 分本身已反映「偏粗」,Challenger 不再下修。若 VLM 曾给 85+,此处会被 CV+Challenger 联合下修。
+
+#### D.8.7 Aggregator 输出(该维度最终贡献)
+
+```json
+{
+  "dimension":"D4_corner_joint", "status":"scored",
+  "score_range":{ "min":68, "median":72, "max":76 }, "confidence":"high", "variance":1.0,
+  "matched_tier":"良好",
+  "evidence_boxes":[ { "image_id":"img_corner_1", "bbox":[55,26,96,92], "note":"胶线 0.8mm,略粗于优秀标准 ≤0.5mm,无明显阶梯" } ],
+  "hard_cap_triggered": false
+}
+```
+- 未触发硬降级(无明显阶梯/错位);若 `step_misalignment` 明显,则命中 `corner_step_misalignment` 规则,总分封顶 ≤55(D.5 / 8.3)。
+- 该 `evidence_box` 即 Screen6 D4 卡片上的红框 + 「胶线宽度 0.8 / 标准 ≤0.5 / 阶梯感 轻微」测量行的数据来源。
+
+### D.9 示例:CV 主导维度 — D1 型材诚意 与 D6 排水(含硬降级分支)
+
+> D1/D6 最依赖 CV 标定,坑也最多:**CV 给确定数值,VLM 只做语义解释**,冲突一律以 CV 为准(技术方案 5.2)。D6 额外演示**硬降级**分支(D.8 未覆盖)。
+
+#### D.9.1 D1 型材诚意(框玻比,正常路径)
+
+- 可观测代理:可视框面宽度 / **框玻比** `visible_frame_to_glass_ratio`、压线宽度。**比值越低 = 框面越纤细 = 诚意越高**。
+- 锚点判据(示意,阈值待专家标定):
+
+| 档位 | 判据 | 框玻比参考 | 区间 |
+|---|---|---|---|
+| 优秀 | 框面纤细,压线收窄 | ≤0.18 | 85–100 |
+| 良好 | 框面适中 | 0.18–0.25 | 70–84 |
+| 一般 | 框面偏宽,显笨重 | 0.25–0.32 | 50–69 |
+| 差 | 框面臃肿厚重 | >0.32 | 0–49 |
+
+输入 → 输出(对齐 Screen5 的 D1=74):
+```json
+// 输入
+{ "slot":"OVERALL", "dimension":"D1_profile_sincerity",
+  "cv_measurements": { "visible_frame_to_glass_ratio": 0.22, "trim_width_px": 14 } }
+// Pass A 事实
+{ "observations":[ {"feature":"可视框面","description":"窗框可视面适中,压线不算厚","visible":true,"image_region":[80,30,150,90]} ] }
+// Pass B ×3 → 均值 74,框玻比 0.22 落「良好」区间,VLM 与 CV 一致 → 置信中
+// Aggregator 贡献
+{ "dimension":"D1_profile_sincerity", "status":"scored",
+  "score_range":{"min":70,"median":74,"max":78}, "confidence":"medium",
+  "evidence_boxes":[ {"image_id":"img_overall_1","bbox":[80,30,150,90],"note":"框玻比 0.22,框面适中偏纤细"} ] }
+```
+> 注:框玻比从像素换算需**标定**(已知玻璃可见宽度或参照物);标定缺失时该维度降置信或弃权,不靠 VLM 目测硬估。
+
+#### D.9.2 D6 排水(明孔检测 → 触发硬降级)
+
+- 可观测代理:`drainage_open_holes_detected`(外露明孔数)、`balance_cap_detected`(风压平衡盖)。
+- 规则:**明孔外露 + 粗糙塑料盖 → D6 判差且触发总分硬降级**(技术方案 8.3 / D.5)。
+
+```json
+// 输入(本扇窗排水明孔外露)
+{ "slot":"DRAINAGE", "dimension":"D6_drainage",
+  "cv_measurements": { "drainage_open_holes_detected": 2, "balance_cap_detected": false } }
+// Pass A 事实
+{ "observations":[
+  {"feature":"排水孔","description":"底部可见两个外露排水明孔,未做隐藏处理","visible":true,"image_region":[40,120,80,30]},
+  {"feature":"盖板","description":"孔口为外露粗糙塑料盖,无风压平衡盖","visible":true,"image_region":[45,122,30,20]} ] }
+// Pass B → score 38「差」(明孔外露+粗糙塑料盖)
+// Aggregator 贡献 + 硬降级建议
+{ "dimension":"D6_drainage", "status":"scored",
+  "score_range":{"min":33,"median":38,"max":43}, "confidence":"high",
+  "evidence_boxes":[ {"image_id":"img_drainage_1","bbox":[40,120,80,30],"note":"排水明孔外露,塑料盖粗糙"} ],
+  "hard_cap_triggered": true }
+// → hard_cap_recommendations 注入聚合
+{ "rule":"drainage_open_holes_exposed", "cap":55,
+  "evidence_box":{"image_id":"img_drainage_1","bbox":[40,120,80,30]}, "confidence":"high" }
+```
+> 效果:即便 D1/D4/D7 均不错,综合总分被**封顶 ≤55**,不被高分稀释(行家「内部硬伤一票否决」)。封顶必须带 `evidence_box` 且置信达标,防误伤。
+
+### D.10 示例:弃权路径 — D9 壁厚/隔热条(缺 SECTION 图位全链路)
+
+> 核心铁律在 Prompt 层的落地:**缺图位 → Pass A 标 not_observable → Pass B 弃权 → 不计入总分 → 报告呈现「待补拍」卡片 → 补全解锁**。这是「绝不评测看不到的东西」最直接的演示。
+
+```json
+// 输入:用户未采集 SECTION,D9 无证据
+{ "slot":"SECTION", "dimension":"D9_wall_thickness_insulation", "image": null,
+  "observable_features":["断面壁厚","隔热条宽度与材质"] }
+
+// Pass A:无图 → 全部 not_observable
+{ "observations":[
+    {"feature":"断面壁厚","description":null,"visible":false},
+    {"feature":"隔热条","description":null,"visible":false} ],
+  "image_quality_note":"not_observable: SECTION 图位缺失" }
+
+// Pass B:关键事实为空 → 必须弃权,禁止硬估
+{ "dimension":"D9_wall_thickness_insulation", "status":"abstained", "score":null,
+  "matched_tier":null, "evidence_refs":[], "abstain_reason":"缺少型材断面图位,无法测量壁厚与隔热条材质" }
+
+// Pass C / Challenger:对 abstained 维度跳过(无分可核)
+
+// Aggregator:剔除 D9,对剩余已评维度权重归一化(8.1),D9 不拉低也不抬高总分
+```
+
+**流向报告**(7.7 / 8.6):
+```json
+{
+  "dimensions":[ { "dimension":"D9_wall_thickness_insulation", "status":"abstained",
+    "abstain_reason":"未采集型材断面图位,无法测量壁厚与隔热条材质。补拍后可解锁壁厚、隔热条两项评分。" } ],
+  "completeness":{ "complete":false, "missing_slots":["SECTION"], "abstained_dimensions":["D9"] }
+}
+```
+- 对应 Screen6 的**弃权卡片**(虚线 + 「待补拍」+ 补拍 CTA)与 `GET /missing-slots` 的 `unlock_dimensions`。
+- 补 SECTION 后 `resubmit` → D9 由 `abstained` 转 `scored`,`newly_unlocked_dimensions:["D9_壁厚","D9_隔热条"]`,总分按归一化重算(8.3)。
+
+---
+
 ## 待确认项汇总(供产品/业务拍板)
 
 | 编号 | 章节 | 待确认项 | 默认值 |
@@ -817,5 +1351,5 @@ CREATED ──采集中──▶ COLLECTING ──submit──▶ QUEUED ──�
 
 ---
 
-*文档状态:v0.1 草稿,主体章节已成型,`【待确认】` 项待业务拍板后定稿。*
+*文档状态:v0.2 草稿,主体章节已成型并回填《评审》P0/P1 缺口(标 `〔评审回填〕`),新增附录 D · Prompt Pack v0.1。`【待确认】` 项待业务拍板后定稿。*
 
