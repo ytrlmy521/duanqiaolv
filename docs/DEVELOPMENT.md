@@ -13,4 +13,10 @@
 3. IDE 各开各的子目录,不要在仓根打开,避免噪音。
 
 ## 契约轨怎么跑
-见 `contracts/README.md`:`npm run lint`(校验)、`npm test`(契约测试)、`npm run mock`(起 Mock)。
+当前阶段 `contracts/` 仅创建了目录骨架,还没有可执行内容。
+
+待契约轨落地后,在 `contracts/` 下运行:
+- `npm install`
+- `npm run lint`(校验)
+- `npm test`(契约测试)
+- `npm run mock`(起 Mock)
