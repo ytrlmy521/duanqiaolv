@@ -137,6 +137,66 @@ components:
         recent_assessments:
           type: array
           items: { $ref: "#/components/schemas/RecentAssessmentSummary" }
+    UploadCredential:
+      type: object
+      required: [object_key, upload_url, expires_at, max_size_bytes, allowed_content_types]
+      properties:
+        object_key: { type: string }
+        upload_url: { type: string }
+        sts: { type: object, additionalProperties: true }
+        expires_at: { type: string, format: date-time }
+        max_size_bytes: { type: integer, example: 10485760 }
+        allowed_content_types:
+          type: array
+          items: { type: string }
+          example: ["image/jpeg", "image/png", "image/heic"]
+    ImageRegistration:
+      type: object
+      required: [image_id, slot, upload_status, quality_status]
+      properties:
+        image_id: { type: string }
+        slot: { $ref: "#/components/schemas/CaptureSlot" }
+        upload_status: { type: string, enum: [UPLOADING, UPLOADED, UPLOAD_FAILED, DELETED] }
+        quality_status: { type: string, enum: [QUALITY_PENDING, QUALITY_PASSED, QUALITY_REJECTED] }
+        detect_slot_status:
+          type: string
+          nullable: true
+          enum: [SLOT_DETECTING, SLOT_CONFIRMED, SLOT_LOW_CONFIDENCE]
+        selected_for_measurement: { type: boolean }
+    DetectSlotResult:
+      type: object
+      required: [slot, confidence, requires_user_confirmation]
+      properties:
+        slot: { $ref: "#/components/schemas/DetectionSlot" }
+        confidence: { type: number, example: 0.92 }
+        alternatives:
+          type: array
+          items:
+            type: object
+            properties:
+              slot: { $ref: "#/components/schemas/DetectionSlot" }
+              confidence: { type: number }
+        requires_user_confirmation: { type: boolean }
+    Assessment:
+      type: object
+      required: [assessment_id, mode, state]
+      properties:
+        assessment_id: { type: string }
+        owner:
+          type: object
+          properties:
+            type: { type: string, enum: [device, user] }
+            id: { type: string }
+        mode: { type: string, enum: [full, partial] }
+        state: { $ref: "#/components/schemas/AssessmentState" }
+        label: { type: string }
+        report_version: { type: integer }
+        collect_progress:
+          type: object
+          description: 各图位已采集张数 + 必选完成度(供采集页进度环)
+          additionalProperties: true
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, nullable: true, format: date-time }
   responses:
     Unauthorized:
       description: 需登录或 token 过期(LOGIN_REQUIRED / TOKEN_EXPIRED)
@@ -255,3 +315,156 @@ paths:
                 recent_assessments:
                   - { assessment_id: "as_1", label: "客厅推拉主窗", tier: 良好, score: 79, date: "2026-06-10T00:00:00Z", imgs: 6 }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /assessments:
+    post:
+      tags: [collect]
+      operationId: createAssessment
+      summary: 创建评测(mode=full|partial)
+      description: 创建新的评测记录并初始化采集状态,供后续上传图片与轮询采集进度。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [full, partial] }
+                label: { type: string }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Assessment" }
+              example: { assessment_id: "as_1", mode: full, state: CREATED, created_at: "2026-06-10T00:00:00Z" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /upload-credential:
+    get:
+      tags: [collect]
+      operationId: getUploadCredential
+      summary: OSS 直传凭证
+      description: 为指定评测与内容类型签发一次性直传凭证,客户端据此直传原始图片到对象存储。
+      parameters:
+        - { name: assessment_id, in: query, required: true, schema: { type: string } }
+        - { name: content_type, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadCredential" }
+              example:
+                object_key: "as_1/overall_1.jpg"
+                upload_url: "https://oss.example.com/put?sig=..."
+                expires_at: "2026-06-10T00:10:00Z"
+                max_size_bytes: 10485760
+                allowed_content_types: ["image/jpeg", "image/png", "image/heic"]
+  /assessments/{id}/images:
+    post:
+      tags: [collect]
+      operationId: registerImage
+      summary: 登记已传图片,触发单图质检
+      description: 在对象存储上传完成后登记图片元数据,并触发单图质量校验与槽位确认流程。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object_key]
+              properties:
+                object_key: { type: string }
+                slot: { $ref: "#/components/schemas/CaptureSlot" }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImageRegistration" }
+              example: { image_id: "img_1", slot: CORNER, upload_status: UPLOADED, quality_status: QUALITY_PENDING, detect_slot_status: SLOT_CONFIRMED, selected_for_measurement: true }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /assessments/{id}/images/{imageId}:
+    delete:
+      tags: [collect]
+      operationId: deleteImage
+      summary: 删除/替换图片
+      description: 删除指定评测下的单张图片记录,用于替换重拍或隐私清理。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: imageId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: deleted }
+  /images:detect-slot:
+    post:
+      tags: [collect]
+      operationId: detectSlot
+      summary: 随手上传自动识别角度
+      description: 对未手动指定图位的图片执行槽位识别,返回候选图位、置信度与是否需用户确认。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object_key]
+              properties:
+                object_key: { type: string }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DetectSlotResult" }
+              example: { slot: SECTION, confidence: 0.92, alternatives: [{ slot: OVERALL, confidence: 0.05 }], requires_user_confirmation: false }
+  /assessments/{id}:
+    get:
+      tags: [collect]
+      operationId: getAssessment
+      summary: 评测详情(含采集进度)
+      description: 获取评测记录详情、当前状态与采集进度,供采集页和历史详情页复用。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Assessment" }
+        "404":
+          description: not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    patch:
+      tags: [history]
+      operationId: renameAssessment
+      summary: 重命名记录
+      description: 更新评测记录展示名称,不影响评测结果与报告版本。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties: { label: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Assessment" }
+    delete:
+      tags: [history]
+      operationId: deleteAssessment
+      summary: 删除记录(联动隐私清理:图片+中间产物+分享失效)
+      description: 删除评测记录并联动清理图片、中间产物与已生成分享链接等相关数据。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: deleted }
