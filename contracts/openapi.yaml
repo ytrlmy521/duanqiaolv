@@ -90,6 +90,40 @@ components:
         migrated:
           type: boolean
           description: 登录是否触发设备态数据迁移
+    AnonymousTokenPair:
+      allOf:
+        - $ref: "#/components/schemas/TokenPair"
+        - type: object
+          required: [device_user_id]
+          properties:
+            device_user_id:
+              type: string
+              description: 设备态主体唯一标识
+    PhoneLoginRequest:
+      type: object
+      required: [channel, phone, sms_code]
+      properties:
+        channel: { type: string, enum: [phone] }
+        phone: { type: string }
+        sms_code: { type: string }
+      additionalProperties: false
+    WechatLoginRequest:
+      type: object
+      required: [channel, wechat_code]
+      properties:
+        channel: { type: string, enum: [wechat] }
+        wechat_code: { type: string }
+      additionalProperties: false
+    RecentAssessmentSummary:
+      type: object
+      required: [assessment_id, label, tier, score, date, imgs]
+      properties:
+        assessment_id: { type: string }
+        label: { type: string }
+        tier: { $ref: "#/components/schemas/ReportTier" }
+        score: { type: integer }
+        date: { type: string, format: date-time }
+        imgs: { type: integer }
     Me:
       type: object
       required: [subject_type, device_user_id, quota]
@@ -102,15 +136,7 @@ components:
         quota: { $ref: "#/components/schemas/Quota" }
         recent_assessments:
           type: array
-          items:
-            type: object
-            properties:
-              assessment_id: { type: string }
-              label: { type: string }
-              tier: { $ref: "#/components/schemas/ReportTier" }
-              score: { type: integer }
-              date: { type: string, format: date-time }
-              imgs: { type: integer }
+          items: { $ref: "#/components/schemas/RecentAssessmentSummary" }
   responses:
     Unauthorized:
       description: 需登录或 token 过期(LOGIN_REQUIRED / TOKEN_EXPIRED)
@@ -140,8 +166,8 @@ paths:
           description: ok
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/TokenPair" }
-              example: { access_token: "at_dev_x", refresh_token: "rt_dev_x", subject_type: device, migrated: false }
+              schema: { $ref: "#/components/schemas/AnonymousTokenPair" }
+              example: { access_token: "at_dev_x", refresh_token: "rt_dev_x", subject_type: device, migrated: false, device_user_id: "dev_x" }
   /auth/sms-code:
     post:
       tags: [auth]
@@ -174,13 +200,9 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [channel]
-              properties:
-                channel: { type: string, enum: [phone, wechat] }
-                phone: { type: string }
-                sms_code: { type: string }
-                wechat_code: { type: string }
+              oneOf:
+                - $ref: "#/components/schemas/PhoneLoginRequest"
+                - $ref: "#/components/schemas/WechatLoginRequest"
       responses:
         "200":
           description: 登录成功
