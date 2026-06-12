@@ -46,18 +46,40 @@ components:
         free_reset_at: { type: string, format: date-time }
         paid_balance: { type: integer, example: 10 }
         reserved_count: { type: integer, example: 1 }
-    Slot:
+    CaptureSlot:
+      type: string
+      enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL]
+    DetectionSlot:
       type: string
       enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL, UNKNOWN]
-    Tier:
+    Slot:
+      allOf:
+        - $ref: "#/components/schemas/DetectionSlot"
+      description: 兼容保留;表示检测结果槽位,可包含 UNKNOWN
+    ReportTier:
       type: string
       enum: [卓越, 良好, 一般, 较差]
+    Tier:
+      allOf:
+        - $ref: "#/components/schemas/ReportTier"
+      description: 兼容保留;表示报告等级
     Confidence:
       type: string
       enum: [high, medium, low]
     AssessmentState:
       type: string
       enum: [CREATED, COLLECTING, QUEUED, QUALITY_GATE, MEASURING, AGGREGATING, COMPLETED, BLOCKED_RESHOOT, BLOCKED_AUTHENTICITY, FAILED]
+    QuotaExceededError:
+      allOf:
+        - $ref: "#/components/schemas/Error"
+        - type: object
+          required: [code, quota_snapshot, recommended_action]
+          properties:
+            code: { type: string, enum: [QUOTA_EXCEEDED] }
+            quota_snapshot: { $ref: "#/components/schemas/Quota" }
+            recommended_action:
+              type: string
+              enum: [login, purchase, wait_reset]
   responses:
     Unauthorized:
       description: 需登录或 token 过期(LOGIN_REQUIRED / TOKEN_EXPIRED)
@@ -68,15 +90,7 @@ components:
       description: 配额不足
       content:
         application/json:
-          schema:
-            type: object
-            required: [code, quota_snapshot, recommended_action]
-            properties:
-              code: { type: string, enum: [QUOTA_EXCEEDED] }
-              quota_snapshot: { $ref: "#/components/schemas/Quota" }
-              recommended_action:
-                type: string
-                enum: [login, purchase, wait_reset]
+          schema: { $ref: "#/components/schemas/QuotaExceededError" }
     RateLimited:
       description: 限流(RATE_LIMITED / CONCURRENT_LIMIT_EXCEEDED / UPLOAD_LIMIT_EXCEEDED / SMS_RATE_LIMITED)
       content:
