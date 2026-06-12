@@ -80,6 +80,37 @@ components:
             recommended_action:
               type: string
               enum: [login, purchase, wait_reset]
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token, subject_type]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        subject_type: { type: string, enum: [device, user] }
+        migrated:
+          type: boolean
+          description: 登录是否触发设备态数据迁移
+    Me:
+      type: object
+      required: [subject_type, device_user_id, quota]
+      properties:
+        subject_type: { type: string, enum: [device, user] }
+        device_user_id: { type: string }
+        user_id: { type: string, nullable: true }
+        phone_masked: { type: string, nullable: true, example: "138****8888" }
+        wechat_bound: { type: boolean }
+        quota: { $ref: "#/components/schemas/Quota" }
+        recent_assessments:
+          type: array
+          items:
+            type: object
+            properties:
+              assessment_id: { type: string }
+              label: { type: string }
+              tier: { $ref: "#/components/schemas/ReportTier" }
+              score: { type: integer }
+              date: { type: string, format: date-time }
+              imgs: { type: integer }
   responses:
     Unauthorized:
       description: 需登录或 token 过期(LOGIN_REQUIRED / TOKEN_EXPIRED)
@@ -96,4 +127,109 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-paths: {}
+paths:
+  /auth/anonymous:
+    post:
+      tags: [auth]
+      operationId: authAnonymous
+      security: []
+      summary: 签发设备态 token + device_user_id
+      description: 为未登录设备签发匿名访问凭证,用于试用态配额与数据归属。
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+              example: { access_token: "at_dev_x", refresh_token: "rt_dev_x", subject_type: device, migrated: false }
+  /auth/sms-code:
+    post:
+      tags: [auth]
+      operationId: authSmsCode
+      security: []
+      summary: 发送手机验证码(需图形/滑块验证)
+      description: 校验图形或滑块验证令牌后发送短信验证码,受频控限制。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, captcha_token]
+              properties:
+                phone: { type: string }
+                captcha_token: { type: string }
+      responses:
+        "204": { description: 已发送 }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: authLogin
+      security: []
+      summary: 统一登录(phone|wechat)
+      description: 按手机验证码或微信授权码完成登录,必要时触发设备态数据迁移。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                channel: { type: string, enum: [phone, wechat] }
+                phone: { type: string }
+                sms_code: { type: string }
+                wechat_code: { type: string }
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+              example: { access_token: "at_user_x", refresh_token: "rt_user_x", subject_type: user, migrated: true }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: authRefresh
+      security: []
+      summary: refresh token 续期
+      description: 使用 refresh token 换发新的访问凭证对。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: 当前主体信息 + 配额概览
+      description: 返回当前登录主体、绑定信息、配额快照与最近评测摘要。
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+              example:
+                subject_type: user
+                device_user_id: "dev_x"
+                user_id: "usr_x"
+                phone_masked: "138****8888"
+                wechat_bound: true
+                quota: { free_remaining: 3, free_reset_at: "2026-07-01T00:00:00Z", paid_balance: 10, reserved_count: 0 }
+                recent_assessments:
+                  - { assessment_id: "as_1", label: "客厅推拉主窗", tier: 良好, score: 79, date: "2026-06-10T00:00:00Z", imgs: 6 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
