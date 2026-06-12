@@ -1,0 +1,85 @@
+openapi: 3.0.3
+info:
+  title: 窗鉴 · 系统窗 AI 评分 API
+  version: 0.1.0
+  description: |
+    对外 REST 契约,与端解耦(小程序/H5/App 共用)。鉴权用 Bearer Token(设备态或正式账号)。
+    真相源:PRD 附录 A/B + 各能力域固化字段。
+servers:
+  - url: https://api.example.com/v1
+    description: 生产(占位)
+  - url: http://localhost:4010
+    description: Prism Mock
+tags:
+  - name: auth
+  - name: collect
+  - name: quality
+  - name: assessment
+  - name: report
+  - name: history
+  - name: billing
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: 设备态或正式账号 token;token 内含 subject_type(device|user)
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: 错误码,见 PRD §11.2
+          example: LOGIN_REQUIRED
+        message:
+          type: string
+          example: 请先登录
+    Quota:
+      type: object
+      required: [free_remaining, free_reset_at, paid_balance, reserved_count]
+      properties:
+        free_remaining: { type: integer, example: 3 }
+        free_reset_at: { type: string, format: date-time }
+        paid_balance: { type: integer, example: 10 }
+        reserved_count: { type: integer, example: 1 }
+    Slot:
+      type: string
+      enum: [OVERALL, CORNER, HARDWARE, SECTION, DRAINAGE, SEAL, UNKNOWN]
+    Tier:
+      type: string
+      enum: [卓越, 良好, 一般, 较差]
+    Confidence:
+      type: string
+      enum: [high, medium, low]
+    AssessmentState:
+      type: string
+      enum: [CREATED, COLLECTING, QUEUED, QUALITY_GATE, MEASURING, AGGREGATING, COMPLETED, BLOCKED_RESHOOT, BLOCKED_AUTHENTICITY, FAILED]
+  responses:
+    Unauthorized:
+      description: 需登录或 token 过期(LOGIN_REQUIRED / TOKEN_EXPIRED)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    QuotaExceeded:
+      description: 配额不足
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, quota_snapshot, recommended_action]
+            properties:
+              code: { type: string, enum: [QUOTA_EXCEEDED] }
+              quota_snapshot: { $ref: "#/components/schemas/Quota" }
+              recommended_action:
+                type: string
+                enum: [login, purchase, wait_reset]
+    RateLimited:
+      description: 限流(RATE_LIMITED / CONCURRENT_LIMIT_EXCEEDED / UPLOAD_LIMIT_EXCEEDED / SMS_RATE_LIMITED)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+paths: {}
