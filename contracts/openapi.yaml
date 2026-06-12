@@ -314,6 +314,85 @@ components:
           description: 各图位已采集张数与必选图位完成度,供采集页进度环与缺口提示复用。
         created_at: { type: string, format: date-time }
         completed_at: { type: string, nullable: true, format: date-time }
+    EvidenceBox:
+      type: object
+      properties:
+        image_id: { type: string }
+        bbox:
+          type: array
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+        note: { type: string }
+    ScoreRange:
+      type: object
+      properties:
+        min: { type: integer }
+        median: { type: integer }
+        max: { type: integer }
+    DimensionScore:
+      type: object
+      required: [dimension, status]
+      properties:
+        dimension: { $ref: "#/components/schemas/AssessmentDimensionKey" }
+        label: { type: string }
+        status: { type: string, enum: [scored, abstained] }
+        score_range: { $ref: "#/components/schemas/ScoreRange" }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+        variance: { type: number }
+        evidence_boxes:
+          type: array
+          items: { $ref: "#/components/schemas/EvidenceBox" }
+        challenger_flag: { type: boolean }
+        abstain_reason: { type: string, nullable: true }
+    Report:
+      type: object
+      required: [report_type, detail, disclaimer]
+      properties:
+        report_type: { type: string, enum: [full, partial, unauthentic] }
+        detail: { type: string, enum: [summary, full] }
+        overall:
+          type: object
+          nullable: true
+          properties:
+            score_range: { $ref: "#/components/schemas/ScoreRange" }
+            tier: { $ref: "#/components/schemas/ReportTier" }
+            confidence: { $ref: "#/components/schemas/Confidence" }
+            hard_cap_triggered: { type: boolean }
+            hard_cap_reason: { type: string, nullable: true }
+        completeness:
+          type: object
+          properties:
+            complete: { type: boolean }
+            missing_slots:
+              type: array
+              items: { $ref: "#/components/schemas/CaptureSlot" }
+            abstained_dimensions:
+              type: array
+              items: { $ref: "#/components/schemas/AssessmentDimensionKey" }
+        dimensions:
+          type: array
+          items: { $ref: "#/components/schemas/DimensionScore" }
+        authenticity:
+          type: object
+          properties:
+            verdict: { type: string, enum: [real, suspected_render, suspected_stolen, uncertain] }
+            confidence: { $ref: "#/components/schemas/Confidence" }
+        consumer_summary:
+          type: object
+          properties:
+            headline: { type: string }
+            improvement_tips:
+              type: array
+              items: { type: string }
+        disclaimer: { type: string }
+    ReportShare:
+      type: object
+      properties:
+        share_id: { type: string }
+        share_url: { type: string }
+        expires_at: { type: string, format: date-time }
+        permission: { type: string, enum: [public_readonly] }
   responses:
     Unauthorized:
       description: 需登录或 token 过期(LOGIN_REQUIRED / TOKEN_EXPIRED)
@@ -679,3 +758,44 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AssessmentResubmitResult" }
               example: { assessment_id: "as_1", report_version: 2, state: QUEUED, newly_unlocked_dimensions: [D9_WALL_THICKNESS, D9_THERMAL_BREAK], charged: false }
+  /assessments/{id}/report:
+    get:
+      tags: [report]
+      operationId: getReport
+      summary: 获取报告(full|partial|unauthentic 三态)
+      description: 返回评测报告三态结果,支持摘要版与完整版两种细节级别。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: detail, in: query, required: false, schema: { type: string, enum: [summary, full], default: summary } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+              example:
+                report_type: full
+                detail: summary
+                overall: { score_range: { min: 75, median: 79, max: 83 }, tier: 良好, confidence: high, hard_cap_triggered: false }
+                completeness: { complete: false, missing_slots: [SECTION], abstained_dimensions: [D9] }
+                dimensions:
+                  - { dimension: D4, label: "拼角工艺", status: scored, score_range: { min: 68, median: 72, max: 76 }, confidence: high, variance: 1.0, evidence_boxes: [{ image_id: "img_corner_1", bbox: [55, 26, 96, 92], note: "胶线 0.8mm,略粗于标准" }], challenger_flag: false }
+                  - { dimension: D9, label: "壁厚/隔热条", status: abstained, abstain_reason: "未采集型材断面图位,补拍后可解锁" }
+                authenticity: { verdict: real, confidence: high }
+                consumer_summary: { headline: "整体可靠,五金与喷涂突出", improvement_tips: ["拼角胶线偏粗", "密封胶条转角轻微塌陷"] }
+                disclaimer: "本结果为辅助参考,非专业鉴定或法律依据。"
+  /assessments/{id}/report:share:
+    post:
+      tags: [report]
+      operationId: shareReport
+      summary: 生成分享凭证
+      description: 为指定报告生成只读公开分享凭证与带过期时间的访问链接。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportShare" }
+              example: { share_id: "sh_1", share_url: "https://s.example.com/sh_1", expires_at: "2026-06-17T00:00:00Z", permission: public_readonly }
