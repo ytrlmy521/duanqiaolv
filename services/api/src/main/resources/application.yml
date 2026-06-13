@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/chuangjian}
-    username: ${DB_USER:chuangjian}
-    password: ${DB_PASSWORD:chuangjian}
+    url: ${DB_URL:jdbc:postgresql://49.232.248.135:5432/chuangjian}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:yunsi007}
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -10,8 +10,9 @@ spring:
       json_type: jsonb
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
+      host: ${REDIS_HOST:49.232.248.135}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true

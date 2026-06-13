@@ -4,13 +4,21 @@ import com.chuangjian.api.engine.config.VlmProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Google AI 原生格式 VLM 客户端，对接 yunwu.ai 代理。
@@ -35,6 +43,7 @@ public class GeminiVlmClient implements VlmClient {
                 .baseUrl(properties.getBaseUrl())
                 .defaultHeader("x-goog-api-key", properties.getApiKey())
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                .requestFactory(buildRequestFactory())
                 .build();
         log.info("VLM 客户端初始化, baseUrl={}, model={}", properties.getBaseUrl(), properties.getModel());
     }
@@ -50,6 +59,10 @@ public class GeminiVlmClient implements VlmClient {
      * </ol>
      */
     @Override
+    @Retryable(
+            retryFor = RestClientException.class,
+            maxAttempts = 3,
+            backoff = @Backoff(delay = 500, multiplier = 2.0))
     public VlmDtos.VlmResponse invoke(VlmDtos.VlmRequest request) {
         log.debug("VLM 请求, promptVersion={}, model={}", request.promptVersion(), request.model());
 
@@ -94,5 +107,16 @@ public class GeminiVlmClient implements VlmClient {
         } catch (Exception e) {
             throw new IllegalStateException("VLM 返回内容不是合法 JSON: " + text.substring(0, Math.min(100, text.length())), e);
         }
+    }
+
+    private static HttpComponentsClientHttpRequestFactory buildRequestFactory() {
+        RequestConfig requestConfig = RequestConfig.custom()
+                .setConnectionRequestTimeout(5, TimeUnit.SECONDS)
+                .setResponseTimeout(45, TimeUnit.SECONDS)
+                .build();
+        CloseableHttpClient httpClient = HttpClients.custom()
+                .setDefaultRequestConfig(requestConfig)
+                .build();
+        return new HttpComponentsClientHttpRequestFactory(httpClient);
     }
 }

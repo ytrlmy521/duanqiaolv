@@ -4,9 +4,12 @@ import com.chuangjian.api.engine.client.CvClient;
 import com.chuangjian.api.engine.client.CvDtos;
 import com.chuangjian.api.engine.client.VlmClient;
 import com.chuangjian.api.engine.client.VlmDtos;
+import com.chuangjian.api.common.AppProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.chuangjian.api.infra.AssessmentQueueClient;
+import com.chuangjian.api.infra.MockOssStsService;
+import com.chuangjian.api.infra.OssStsService;
 import com.chuangjian.api.infra.QuotaReservationStore;
 import com.chuangjian.api.infra.RateLimiter;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +61,12 @@ public abstract class AbstractApiIT {
         @Primary
         RateLimiter rateLimiter() {
             return new InMemoryRateLimiter();
+        }
+
+        @Bean
+        @Primary
+        OssStsService ossStsService(AppProperties appProperties) {
+            return new MockOssStsService(appProperties);
         }
     }
 

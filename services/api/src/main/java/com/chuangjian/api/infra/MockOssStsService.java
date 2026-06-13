@@ -2,15 +2,12 @@ package com.chuangjian.api.infra;
 
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.common.AppProperties;
-import org.springframework.stereotype.Component;
-
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@Component
 public class MockOssStsService implements OssStsService {
 
     private static final DateTimeFormatter DATE_PATH = DateTimeFormatter.ofPattern("yyyy/MM/dd");
