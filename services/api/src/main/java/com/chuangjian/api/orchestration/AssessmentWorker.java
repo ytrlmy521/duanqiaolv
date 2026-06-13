@@ -39,10 +39,13 @@ public class AssessmentWorker {
         String ownerType = payload.get("owner_type");
         String ownerId = payload.get("owner_id");
         try {
+            var current = assessmentService.loadForWorker(assessmentId);
+            String priorReport = current.getReport();
             assessmentService.advanceState(assessmentId, "QUALITY_GATE");
             EngineInput input = new EngineInput(
-                    assessmentService.loadForWorker(assessmentId),
-                    assessmentService.loadImages(assessmentId));
+                    current,
+                    assessmentService.loadImages(assessmentId),
+                    priorReport);
             assessmentService.advanceState(assessmentId, "MEASURING");
             assessmentService.advanceState(assessmentId, "AGGREGATING");
             EngineOutcome outcome = assessmentEngine.evaluate(input);

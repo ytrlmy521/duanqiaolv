@@ -10,5 +10,6 @@ public record EngineOutcome(
         List<Map<String, String>> statusDimensions,
         Map<String, String> qualityStatusByImageId,
         Map<String, Object> measurementsByImageId,
+        List<String> newlyUnlockedDimensions,
         String failureReason) {
 }

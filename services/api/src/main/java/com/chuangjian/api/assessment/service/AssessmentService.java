@@ -8,6 +8,7 @@ import com.chuangjian.api.assessment.dto.AssessmentVO;
 import com.chuangjian.api.assessment.dto.CollectProgressVO;
 import com.chuangjian.api.assessment.dto.CreateAssessmentRequest;
 import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
+import com.chuangjian.api.assessment.dto.MissingSlotsVO;
 import com.chuangjian.api.assessment.dto.RegisterImageRequest;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.assessment.entity.Assessment;
@@ -55,6 +56,7 @@ public class AssessmentService {
     private final ObjectMapper objectMapper;
     private final RateLimiter rateLimiter;
     private final RateLimitProperties rateLimitProperties;
+    private final MissingSlotDeriver missingSlotDeriver;
 
     public AssessmentService(
             AssessmentMapper assessmentMapper,
@@ -65,7 +67,8 @@ public class AssessmentService {
             QuotaService quotaService,
             ObjectMapper objectMapper,
             RateLimiter rateLimiter,
-            RateLimitProperties rateLimitProperties
+            RateLimitProperties rateLimitProperties,
+            MissingSlotDeriver missingSlotDeriver
     ) {
         this.assessmentMapper = assessmentMapper;
         this.assessmentImageMapper = assessmentImageMapper;
@@ -76,6 +79,7 @@ public class AssessmentService {
         this.objectMapper = objectMapper;
         this.rateLimiter = rateLimiter;
         this.rateLimitProperties = rateLimitProperties;
+        this.missingSlotDeriver = missingSlotDeriver;
     }
 
     /**
@@ -355,6 +359,28 @@ public class AssessmentService {
     }
 
     /**
+     * 返回评测当前缺图位视图。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验评测归属，确保当前主体可访问目标评测</li>
+     *   <li>读取已登记图片并提取当前已有图位集合</li>
+     *   <li>调用缺图位推导器生成响应视图</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @return 缺图位视图
+     */
+    public MissingSlotsVO missingSlots(AuthContext authContext, String assessmentId) {
+        loadOwned(authContext, assessmentId);
+        Set<String> presentSlots = assessmentImageMapper.selectByAssessmentId(assessmentId).stream()
+                .map(AssessmentImage::getSlot)
+                .collect(java.util.stream.Collectors.toSet());
+        return missingSlotDeriver.derive(presentSlots);
+    }
+
+    /**
      * 补全后发起增量重算。
      *
      * <p>执行步骤：
@@ -371,6 +397,12 @@ public class AssessmentService {
     @Transactional(rollbackFor = Exception.class)
     public AssessmentResubmitVO resubmit(AuthContext authContext, String assessmentId) {
         Assessment assessment = loadOwned(authContext, assessmentId);
+        Set<String> presentSlots = assessmentImageMapper.selectByAssessmentId(assessmentId).stream()
+                .map(AssessmentImage::getSlot)
+                .collect(java.util.stream.Collectors.toSet());
+        List<String> predictedUnlocked = assessment.getReport() == null
+                ? List.of()
+                : missingSlotDeriver.predictNewlyUnlocked(assessment.getReport(), presentSlots);
         assessment.setState("QUEUED");
         assessmentMapper.updateById(assessment);
         assessmentQueueClient.enqueue(Map.of(
@@ -382,7 +414,7 @@ public class AssessmentService {
                 .assessmentId(assessmentId)
                 .reportVersion(assessment.getReportVersion() + 1)
                 .state("QUEUED")
-                .newlyUnlockedDimensions(List.of())
+                .newlyUnlockedDimensions(predictedUnlocked)
                 .charged(false)
                 .build();
     }

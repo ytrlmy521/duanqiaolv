@@ -4,6 +4,7 @@ import com.chuangjian.api.assessment.entity.Assessment;
 import com.chuangjian.api.assessment.entity.AssessmentImage;
 import com.chuangjian.api.engine.model.AuthenticityResult;
 import com.chuangjian.api.engine.model.DimensionScore;
+import com.chuangjian.api.engine.model.MergeResult;
 import com.chuangjian.api.engine.model.OverallResult;
 import com.chuangjian.api.engine.report.ReportAssembler;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +32,7 @@ public class AssessmentEngine {
     private final Aggregator aggregator;
     private final AuthenticityChecker authenticityChecker;
     private final ReportAssembler reportAssembler;
+    private final IncrementalMerger incrementalMerger;
     private final ObjectMapper objectMapper;
 
     public AssessmentEngine(
@@ -40,6 +42,7 @@ public class AssessmentEngine {
             Aggregator aggregator,
             AuthenticityChecker authenticityChecker,
             ReportAssembler reportAssembler,
+            IncrementalMerger incrementalMerger,
             ObjectMapper objectMapper) {
         this.qualityGateStage = qualityGateStage;
         this.cvMeasurementStage = cvMeasurementStage;
@@ -47,9 +50,23 @@ public class AssessmentEngine {
         this.aggregator = aggregator;
         this.authenticityChecker = authenticityChecker;
         this.reportAssembler = reportAssembler;
+        this.incrementalMerger = incrementalMerger;
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 执行评测引擎主流程。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>先做图片质检并在全拒时直接阻断重拍</li>
+     *   <li>对通过质检的图片执行测量、评分、真实性校验</li>
+     *   <li>按证据与增量快照规则生成最终报告和状态产物</li>
+     * </ol>
+     *
+     * @param input 引擎输入
+     * @return 引擎输出
+     */
     public EngineOutcome evaluate(EngineInput input) {
         Assessment assessment = input.assessment();
         List<AssessmentImage> images = input.images();
@@ -60,8 +77,7 @@ public class AssessmentEngine {
                 "artifact_key", "summary",
                 "payload", Map.of("reject_hints", qualityGate.rejectHints(), "results", qualityGate.qualityByImageId())));
         Set<String> acceptedSlots = qualityGate.acceptedImages().stream().map(AssessmentImage::getSlot).collect(java.util.stream.Collectors.toSet());
-        if (qualityGate.acceptedImages().isEmpty()
-                || ("full".equals(assessment.getMode()) && !acceptedSlots.containsAll(MIN_FULL_EVIDENCE))) {
+        if (qualityGate.acceptedImages().isEmpty()) {
             return new EngineOutcome(
                     "BLOCKED_RESHOOT",
                     null,
@@ -69,6 +85,7 @@ public class AssessmentEngine {
                     List.of(),
                     qualityStatuses(qualityGate.qualityByImageId()),
                     Map.of(),
+                    List.of(),
                     "照片质量不达标");
         }
         CvMeasurementStage.MeasurementStageResult measurementStageResult = cvMeasurementStage.execute(qualityGate.acceptedImages());
@@ -82,8 +99,16 @@ public class AssessmentEngine {
         artifacts.addAll(scoringStageResult.artifacts());
         AuthenticityResult authenticityResult = authenticityChecker.execute(
                 qualityGate.acceptedImages().stream().map(AssessmentImage::getObjectKey).toList());
-        OverallResult overallResult = "full".equals(assessment.getMode()) ? aggregator.aggregate(scoringStageResult.dimensionScores()) : null;
-        String report = reportAssembler.assemble(assessment, overallResult, scoringStageResult.dimensionScores(), authenticityResult);
+        List<DimensionScore> effectiveScores = scoringStageResult.dimensionScores();
+        List<String> newlyUnlockedDimensions = List.of();
+        if (input.priorReportJson() != null) {
+            MergeResult mergeResult = incrementalMerger.merge(effectiveScores, input.priorReportJson());
+            effectiveScores = mergeResult.mergedScores();
+            newlyUnlockedDimensions = mergeResult.newlyUnlockedDimensions();
+        }
+        boolean minEvidence = acceptedSlots.containsAll(MIN_FULL_EVIDENCE);
+        OverallResult overallResult = minEvidence ? aggregator.aggregate(effectiveScores) : null;
+        String report = reportAssembler.assemble(assessment, overallResult, effectiveScores, authenticityResult);
         artifacts.add(Map.of(
                 "artifact_type", "authenticity",
                 "artifact_key", "summary",
@@ -91,16 +116,17 @@ public class AssessmentEngine {
         artifacts.add(Map.of(
                 "artifact_type", "status_dimensions",
                 "artifact_key", "summary",
-                "payload", statusPayload(scoringStageResult.dimensionScores())));
+                "payload", statusPayload(effectiveScores)));
         String finalState = ("suspected_render".equals(authenticityResult.verdict()) || "suspected_stolen".equals(authenticityResult.verdict()))
                 ? "BLOCKED_AUTHENTICITY" : "COMPLETED";
         return new EngineOutcome(
                 finalState,
                 report,
                 artifacts,
-                statusPayload(scoringStageResult.dimensionScores()),
+                statusPayload(effectiveScores),
                 qualityStatuses(qualityGate.qualityByImageId()),
                 measurementPayload(measurementStageResult.measurementsByImageId()),
+                newlyUnlockedDimensions,
                 null);
     }
 

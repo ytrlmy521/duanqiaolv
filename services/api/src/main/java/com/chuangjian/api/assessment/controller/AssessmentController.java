@@ -5,6 +5,7 @@ import com.chuangjian.api.assessment.dto.AssessmentStatusVO;
 import com.chuangjian.api.assessment.dto.AssessmentVO;
 import com.chuangjian.api.assessment.dto.CreateAssessmentRequest;
 import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
+import com.chuangjian.api.assessment.dto.MissingSlotsVO;
 import com.chuangjian.api.assessment.dto.RegisterImageRequest;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.assessment.service.AssessmentService;
@@ -236,6 +237,25 @@ public class AssessmentController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public AssessmentResubmitVO resubmit(@PathVariable("id") String id, HttpServletRequest request) {
         return assessmentService.resubmit(CurrentSubject.require(request), id);
+    }
+
+    /**
+     * 返回评测缺图位与可解锁维度。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>提取当前主体与目标评测 ID</li>
+     *   <li>调用服务层推导当前缺图位视图</li>
+     *   <li>返回缺失图位、解锁维度与升级提示</li>
+     * </ol>
+     *
+     * @param id 评测 ID
+     * @param request HTTP 请求
+     * @return 缺图位视图
+     */
+    @GetMapping("/assessments/{id}/missing-slots")
+    public MissingSlotsVO missingSlots(@PathVariable("id") String id, HttpServletRequest request) {
+        return assessmentService.missingSlots(CurrentSubject.require(request), id);
     }
 
     /**

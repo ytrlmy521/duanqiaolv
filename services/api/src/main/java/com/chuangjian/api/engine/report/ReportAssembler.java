@@ -85,7 +85,7 @@ public class ReportAssembler {
         if ("suspected_render".equals(authenticityResult.verdict()) || "suspected_stolen".equals(authenticityResult.verdict())) {
             return "unauthentic";
         }
-        if ("full".equals(assessment.getMode()) && overallResult != null) {
+        if (overallResult != null) {
             return "full";
         }
         return "partial";
