@@ -1,5 +1,7 @@
 package com.chuangjian.api.assessment.controller;
 
+import com.chuangjian.api.assessment.dto.AssessmentListPageVO;
+import com.chuangjian.api.assessment.dto.AssessmentStatsVO;
 import com.chuangjian.api.assessment.dto.AssessmentResubmitVO;
 import com.chuangjian.api.assessment.dto.AssessmentStatusVO;
 import com.chuangjian.api.assessment.dto.AssessmentVO;
@@ -8,6 +10,7 @@ import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
 import com.chuangjian.api.assessment.dto.MissingSlotsVO;
 import com.chuangjian.api.assessment.dto.RegisterImageRequest;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
+import com.chuangjian.api.assessment.service.AssessmentHistoryService;
 import com.chuangjian.api.assessment.service.AssessmentService;
 import com.chuangjian.api.common.AuthContext;
 import com.chuangjian.api.common.CurrentSubject;
@@ -30,9 +33,37 @@ import java.util.Map;
 public class AssessmentController {
 
     private final AssessmentService assessmentService;
+    private final AssessmentHistoryService assessmentHistoryService;
 
-    public AssessmentController(AssessmentService assessmentService) {
+    public AssessmentController(AssessmentService assessmentService, AssessmentHistoryService assessmentHistoryService) {
         this.assessmentService = assessmentService;
+        this.assessmentHistoryService = assessmentHistoryService;
+    }
+
+    /**
+     * 查询历史列表。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>提取当前主体</li>
+     *   <li>按 tier 与游标条件查询一页历史</li>
+     *   <li>返回列表项与下一页游标</li>
+     * </ol>
+     *
+     * @param tier 档位筛选
+     * @param cursor 游标
+     * @param limit 每页条数
+     * @param request HTTP 请求
+     * @return 历史列表分页结果
+     */
+    @GetMapping("/assessments")
+    public AssessmentListPageVO list(
+            @RequestParam(value = "tier", required = false) String tier,
+            @RequestParam(value = "cursor", required = false) String cursor,
+            @RequestParam(value = "limit", required = false, defaultValue = "20") int limit,
+            HttpServletRequest request
+    ) {
+        return assessmentHistoryService.list(CurrentSubject.require(request), tier, cursor, limit);
     }
 
     /**
@@ -275,5 +306,23 @@ public class AssessmentController {
     @GetMapping("/assessments/{id}/report")
     public Object report(@PathVariable("id") String id, HttpServletRequest request) {
         return assessmentService.report(CurrentSubject.require(request), id);
+    }
+
+    /**
+     * 历史聚合统计。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>提取当前主体</li>
+     *   <li>统计总数、平均分与待补拍数</li>
+     *   <li>返回顶部统计条所需摘要</li>
+     * </ol>
+     *
+     * @param request HTTP 请求
+     * @return 聚合统计
+     */
+    @GetMapping("/assessments:stats")
+    public AssessmentStatsVO stats(HttpServletRequest request) {
+        return assessmentHistoryService.stats(CurrentSubject.require(request));
     }
 }
