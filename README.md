@@ -63,6 +63,14 @@ cd services/api
 mvn test && mvn spring-boot:run
 ```
 
+### 一键本地启动
+
+1. 复制根目录 `.env.local.example` 为 `.env.local`
+2. 填入真实 `DB / Redis / OSS / VLM` 配置
+3. 执行 `.\start-local.ps1`
+
+这个脚本会先把 `.env.local` 里的变量载入当前 PowerShell 进程，再启动 `services/api` 的 `local` profile。
+
 后端要求 `JDK 17` 与 `Maven 3.9+`；关键环境变量见 [C:\Users\User\Documents\duanqiaolv\CLAUDE.md](C:\Users\User\Documents\duanqiaolv\CLAUDE.md)。
 
 ---

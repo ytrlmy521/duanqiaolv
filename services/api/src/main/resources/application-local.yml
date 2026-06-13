@@ -1,0 +1,12 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  data:
+    redis:
+      host: ${REDIS_HOST:49.232.248.135}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+app:
+  worker:
+    enabled: true

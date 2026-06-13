@@ -1,5 +1,7 @@
 .playwright-mcp/
 .superpowers/
+.env.local
+services/api/.env.local
 
 # Node (前端 Taro / 契约)
 node_modules/

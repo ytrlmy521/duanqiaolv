@@ -5,8 +5,9 @@
 ## 运行
 
 - 环境要求：`Java 17`、`Maven 3.9+`
-- 本地启动：`mvn spring-boot:run`
-- 关键环境变量：`DB_URL`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PORT`、`JWT_SECRET`
+- 本地启动：仓库根目录执行 `.\start-local.ps1`
+- 直接启动：`mvn spring-boot:run -Dspring-boot.run.profiles=local`
+- 关键环境变量：`DB_URL`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`JWT_SECRET`
 - 评测引擎变量：`CV_BASE_URL`、`VLM_BASE_URL`、`VLM_API_KEY`、`VLM_MODEL`、`VLM_PATH`
 
 ## 当前实现边界
