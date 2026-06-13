@@ -1,0 +1,38 @@
+@import "../../styles/tokens.scss";
+
+.capture {
+  min-height: 100vh;
+  padding: $space-4;
+  color: #fff;
+  background: $color-ink;
+}
+
+.capture__hint {
+  margin: $space-4 auto;
+  background: $color-amber;
+  border-radius: $radius-md;
+  padding: $space-3;
+}
+
+.capture__frame {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.capture__controls {
+  display: flex;
+  justify-content: space-between;
+}
+
+.capture__shutter {
+  width: 88px;
+  height: 88px;
+  border-radius: 44px;
+  background: #fff;
+  color: $color-ink;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

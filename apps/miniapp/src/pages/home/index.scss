@@ -1,0 +1,54 @@
+@import "../../styles/tokens.scss";
+
+.home {
+  min-height: 100vh;
+  padding: $space-4;
+  background: $color-bg-page;
+}
+
+.home__brand,
+.home__hero,
+.home__recent-item,
+.home__cta {
+  margin-bottom: $space-4;
+}
+
+.home__hero,
+.home__recent-item {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $space-4;
+  box-shadow: $shadow-card;
+}
+
+.home__hero {
+  background: $color-ink;
+  color: #fff;
+}
+
+.home__actions {
+  display: flex;
+  gap: $space-2;
+}
+
+.home__cta {
+  flex: 1;
+  border-radius: $radius-md;
+  padding: $space-4;
+  text-align: center;
+}
+
+.home__cta--primary {
+  background: $color-accent;
+  color: #fff;
+}
+
+.home__cta--secondary {
+  background: $color-bg-card;
+}
+
+.home__recent-top {
+  display: flex;
+  gap: $space-2;
+  align-items: center;
+}

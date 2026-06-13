@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:chuangjian;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: true
+    placeholders:
+      json_type: clob
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  jpa:
+    open-in-view: false
+app:
+  worker:
+    enabled: false

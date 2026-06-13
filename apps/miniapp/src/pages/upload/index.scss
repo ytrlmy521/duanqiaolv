@@ -1,0 +1,33 @@
+@import "../../styles/tokens.scss";
+
+.upload-page {
+  min-height: 100vh;
+  padding: $space-4;
+  background: $color-bg-page;
+}
+
+.upload-page__banner,
+.upload-page__dropzone,
+.upload-page__item,
+.upload-page__dims,
+.upload-page__cta {
+  margin-bottom: $space-3;
+  padding: $space-4;
+  border-radius: $radius-lg;
+}
+
+.upload-page__banner {
+  background: $color-accent-light;
+}
+
+.upload-page__dropzone,
+.upload-page__item,
+.upload-page__dims {
+  background: $color-bg-card;
+}
+
+.upload-page__cta {
+  background: $color-ink;
+  color: #fff;
+  text-align: center;
+}

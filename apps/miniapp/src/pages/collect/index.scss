@@ -1,0 +1,27 @@
+@import "../../styles/tokens.scss";
+
+.collect {
+  min-height: 100vh;
+  padding: $space-4;
+  background: $color-bg-page;
+}
+
+.collect__summary,
+.collect__slot,
+.collect__cta {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $space-4;
+  margin-bottom: $space-3;
+}
+
+.collect__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-3;
+}
+
+.collect__cta--ready {
+  background: $color-accent;
+  color: #fff;
+}

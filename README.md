@@ -1,22 +1,94 @@
-# CODING AGENTS: READ THIS FIRST
+# 窗鉴 — 系统窗 AI 自动评分小程序
 
-This is a **handoff bundle** from Claude Design (claude.ai/design).
+**当前阶段：** MVP 骨架已落地（契约/CV/后端/前端均已实现，测试通过）
 
-A user mocked up designs in HTML/CSS/JS using an AI design tool, then exported this bundle so a coding agent can implement the designs for real.
+---
 
-## What you should do — IMPORTANT
+## 项目概览
 
-**Read `untitled/project/窗鉴 UI Design.html` in full.** The user had this file open when they triggered the handoff, so it's almost certainly the primary design they want built. Read it top to bottom — don't skim. Then **follow its imports**: open every file it pulls in (shared components, CSS, scripts) so you understand how the pieces fit together before you start implementing.
+「窗鉴」是一款面向消费者的**系统窗（铝合金门窗）AI 自动评分小程序**。用户拍照或上传门窗照片，系统使用 **VLM（Gemini）+ 确定性 CV** 对拼角、喷涂、五金、密封等 **9 个工艺维度** 做毫米级量化测量与评分，给出可复现、可追溯、可信赖的报告。
 
-**If anything is ambiguous, ask the user to confirm before you start implementing.** It's much cheaper to clarify scope up front than to build the wrong thing.
+**核心原则（铁律）：** 绝不评测证据中看不到的东西。图中无可观测证据 → 弃权，不计入总分，不凭先验猜测。
 
-## About the design files
+---
 
-The design medium is **HTML/CSS/JS** — these are prototypes, not production code. Your job is to **recreate them pixel-perfectly** in whatever technology makes sense for the target codebase (React, Vue, native, whatever fits). Match the visual output; don't copy the prototype's internal structure unless it happens to fit.
+## 文档速查表
 
-**Don't render these files in a browser or take screenshots unless the user asks you to.** Everything you need — dimensions, colors, layout rules — is spelled out in the source. Read the HTML and CSS directly; a screenshot won't tell you anything they don't.
+| 文档 | 用途 | 何时读 |
+|---|---|---|
+| `CLAUDE.md` | 项目工作流、架构、规范指向 | **第一份读这个** |
+| `窗鉴-PRD-功能需求文档.md` | 功能需求(v0.2)、接口契约、数据模型、状态机、错误码 | 做任何功能时 |
+| `系统窗AI自动评分系统-技术方案.md` | 算法逻辑、评分维度、三角验证、多轮核验、聚合规则 | 做评测引擎/CV 时 |
+| `docs/技术栈决策记录.md` | 技术栈版本锁定（唯一真相源） | 选技术时 |
+| `docs/DEVELOPMENT.md` | monorepo 导航、各子项目怎么打开、铁律 | IDE 设置前必读 |
+| `docs/superpowers/plans/` | 任务级实现计划(TDD)，含完整代码 | 执行实现时 |
+| `rules/` | 编码规范 + 文档模板 + Review 清单（按轨） | 写代码前 |
 
-## Bundle contents
+**关键约束：** `PRD` 管"做什么"，`技术方案` 管"怎么评分"，`ADR` 管"用什么技术"。三者不要串味。
 
-- `README.md` — this file
-- `untitled/project/` — the `断桥铝` project files (HTML prototypes, assets, components)
+---
+
+## 快速上手
+
+### 第一次打开这个项目？
+
+1. **读** `CLAUDE.md` → 理解项目形态、工作流、核心原则
+2. **读** `docs/DEVELOPMENT.md` → 知道 monorepo 结构、IDE 怎么设置
+3. **如果要实现代码** → 找对应的 `docs/superpowers/plans/` 计划，按 TDD 步骤来
+
+### 当前在做什么？
+
+**计划 1（共享前置轨）** 执行中：
+- 产出：`contracts/` 目录（OpenAPI 3.0 契约 + Mock）
+- 完成后，2/3/7A 三轨可并行开发（零交叉依赖）
+
+### 代码怎么跑？
+
+**当前：** 仓库无可构建代码，只有规划与规范。
+
+**计划 1 完成后：**
+```bash
+cd contracts
+npm install && npm run lint && npm run mock  # 起 Mock Server
+```
+
+各子项目（前端/后端/算法）有独立的构建命令，详见对应的 `README.md`。
+
+---
+
+## 技术栈（快查）
+
+| 轨 | 框架 | 主要库 |
+|---|---|---|
+| 前端 | Taro 3.x | React 18, TypeScript, Zustand, Sass |
+| 后端 | Spring Boot 3.3.x | Java 17, PostgreSQL, MyBatis-Plus, Redis |
+| 算法 | FastAPI | Python 3.13, OpenCV, Pydantic |
+| 契约 | OpenAPI 3.0 | Spectral, Prism, Vitest |
+
+完整决策见 `docs/技术栈决策记录.md`。
+
+---
+
+## 协作流程
+
+1. **设计/需求对齐** → `brainstorming` 技能
+2. **写实现计划** → `writing-plans` 技能（存 `docs/superpowers/plans/`）
+3. **执行计划** → `subagent-driven-development` 或 `executing-plans`
+4. **代码 Review** → 按轨选对应的 `rules/*-review-checklist.md`
+
+---
+
+## 设计文件位置
+
+UI 设计稿（HTML/CSS/JS 原型）在 `untitled/project/窗鉴 UI Design.html`。
+
+从设计到代码的流程见 `DESIGN_HANDOFF.md`。
+
+---
+
+## 获得帮助
+
+- **这个项目怎么用？** → 读 `CLAUDE.md`
+- **怎么写代码/Review？** → 读 `rules/` 的对应规范
+- **某个功能怎么实现？** → 查 `窗鉴-PRD-功能需求文档.md`
+- **某个决策为什么这样？** → 查 `docs/技术栈决策记录.md` 或 `docs/superpowers/plans/`

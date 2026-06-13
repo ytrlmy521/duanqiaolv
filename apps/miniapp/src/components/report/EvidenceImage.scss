@@ -1,0 +1,13 @@
+.evidence-image {
+  position: relative;
+  min-height: 180px;
+  padding: 12px;
+  background: linear-gradient(135deg, #d6dae1, #c2c8d2);
+  border-radius: 12px;
+}
+
+.evidence-image__box {
+  position: absolute;
+  border: 2px solid #dc3838;
+  background: rgba(220, 56, 56, 0.1);
+}

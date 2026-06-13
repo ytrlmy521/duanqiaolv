@@ -1,0 +1,26 @@
+@import "../../styles/tokens.scss";
+
+.history-page {
+  min-height: 100vh;
+  padding: $space-4;
+  background: $color-bg-page;
+}
+
+.history-page__stats,
+.history-page__item {
+  margin-bottom: $space-3;
+  padding: $space-4;
+  border-radius: $radius-lg;
+  background: $color-bg-card;
+}
+
+.history-page__filters {
+  display: flex;
+  gap: $space-2;
+  margin-bottom: $space-3;
+}
+
+.history-page__filter--active {
+  color: #fff;
+  background: $color-ink;
+}

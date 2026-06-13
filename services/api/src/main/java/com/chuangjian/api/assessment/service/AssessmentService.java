@@ -1,0 +1,554 @@
+package com.chuangjian.api.assessment.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.chuangjian.api.assessment.dto.AssessmentResubmitVO;
+import com.chuangjian.api.assessment.dto.AssessmentStatusVO;
+import com.chuangjian.api.assessment.dto.AssessmentVO;
+import com.chuangjian.api.assessment.dto.CollectProgressVO;
+import com.chuangjian.api.assessment.dto.CreateAssessmentRequest;
+import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
+import com.chuangjian.api.assessment.dto.RegisterImageRequest;
+import com.chuangjian.api.assessment.dto.UploadCredentialVO;
+import com.chuangjian.api.assessment.entity.Assessment;
+import com.chuangjian.api.assessment.entity.AssessmentImage;
+import com.chuangjian.api.assessment.mapper.AssessmentImageMapper;
+import com.chuangjian.api.assessment.mapper.AssessmentMapper;
+import com.chuangjian.api.common.AuthContext;
+import com.chuangjian.api.common.BusinessException;
+import com.chuangjian.api.common.ErrorCode;
+import com.chuangjian.api.common.IdGenerator;
+import com.chuangjian.api.infra.AssessmentQueueClient;
+import com.chuangjian.api.infra.OssStsService;
+import com.chuangjian.api.quota.service.QuotaService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Slf4j
+@Service
+public class AssessmentService {
+
+    private static final List<String> REQUIRED_SLOTS = List.of("OVERALL", "CORNER", "HARDWARE", "SECTION", "DRAINAGE", "SEAL");
+    private static final Set<String> MIN_FULL_EVIDENCE = Set.of("OVERALL", "CORNER", "HARDWARE");
+    private static final Set<String> ACTIVE_STAGES = Set.of("QUEUED", "QUALITY_GATE", "MEASURING", "AGGREGATING");
+
+    private final AssessmentMapper assessmentMapper;
+    private final AssessmentImageMapper assessmentImageMapper;
+    private final OssStsService ossStsService;
+    private final AssessmentQueueClient assessmentQueueClient;
+    private final QuotaService quotaService;
+    private final ObjectMapper objectMapper;
+
+    public AssessmentService(
+            AssessmentMapper assessmentMapper,
+            AssessmentImageMapper assessmentImageMapper,
+            OssStsService ossStsService,
+            AssessmentQueueClient assessmentQueueClient,
+            QuotaService quotaService,
+            ObjectMapper objectMapper
+    ) {
+        this.assessmentMapper = assessmentMapper;
+        this.assessmentImageMapper = assessmentImageMapper;
+        this.ossStsService = ossStsService;
+        this.assessmentQueueClient = assessmentQueueClient;
+        this.quotaService = quotaService;
+        this.objectMapper = objectMapper;
+    }
+
+    /**
+     * 创建新的评测记录。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>按当前主体生成 assessment 聚合根</li>
+     *   <li>初始化状态为 CREATED 与报告版本号</li>
+     *   <li>落库后返回包含采集进度的评测视图</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param request 创建请求
+     * @return 评测详情
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public AssessmentVO create(AuthContext authContext, CreateAssessmentRequest request) {
+        Assessment assessment = new Assessment();
+        assessment.setAssessmentId(IdGenerator.next("as_"));
+        assessment.setOwnerType(authContext.subjectType());
+        assessment.setOwnerId(authContext.subjectId());
+        assessment.setMode(request.getMode());
+        assessment.setState("CREATED");
+        assessment.setLabel(request.getLabel());
+        assessment.setReportVersion(0);
+        assessment.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        assessmentMapper.insert(assessment);
+        return toAssessmentVO(assessment);
+    }
+
+    /**
+     * 查询评测详情与采集进度。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验当前主体是否拥有目标评测</li>
+     *   <li>汇总图片槽位统计与缺口</li>
+     *   <li>返回供采集页和历史页共用的详情结构</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @return 评测详情
+     */
+    public AssessmentVO get(AuthContext authContext, String assessmentId) {
+        return toAssessmentVO(loadOwned(authContext, assessmentId));
+    }
+
+    /**
+     * 签发上传凭证。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验评测归属关系</li>
+     *   <li>调用 OSS 凭证服务签发直传参数</li>
+     *   <li>返回给客户端发起直传</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @param contentType 内容类型
+     * @return 上传凭证
+     */
+    public UploadCredentialVO uploadCredential(AuthContext authContext, String assessmentId, String contentType) {
+        loadOwned(authContext, assessmentId);
+        return ossStsService.issueUploadCredential(assessmentId, contentType);
+    }
+
+    /**
+     * 登记已上传图片。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验评测归属并确定图位</li>
+     *   <li>创建图片记录并标记质检待处理</li>
+     *   <li>必要时将评测状态推进到 COLLECTING</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @param request 图片登记请求
+     * @return 图片登记结果
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public ImageRegistrationVO registerImage(AuthContext authContext, String assessmentId, RegisterImageRequest request) {
+        Assessment assessment = loadOwned(authContext, assessmentId);
+        String slot = request.getSlot() != null ? request.getSlot() : detectSlotFromObjectKey(request.getObjectKey());
+        AssessmentImage assessmentImage = new AssessmentImage();
+        assessmentImage.setImageId(IdGenerator.next("img_"));
+        assessmentImage.setAssessmentId(assessmentId);
+        assessmentImage.setSlot(slot);
+        assessmentImage.setObjectKey(request.getObjectKey());
+        assessmentImage.setUploadStatus("UPLOADED");
+        assessmentImage.setQualityStatus("QUALITY_PENDING");
+        assessmentImage.setDetectSlotStatus(request.getSlot() != null ? "SLOT_CONFIRMED" : "SLOT_LOW_CONFIDENCE");
+        assessmentImage.setSelectedForMeasurement(!"UNKNOWN".equals(slot));
+        assessmentImage.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        assessmentImageMapper.insert(assessmentImage);
+        if ("CREATED".equals(assessment.getState())) {
+            assessment.setState("COLLECTING");
+            assessmentMapper.updateById(assessment);
+        }
+        return ImageRegistrationVO.builder()
+                .imageId(assessmentImage.getImageId())
+                .slot("UNKNOWN".equals(slot) ? null : slot)
+                .uploadStatus(assessmentImage.getUploadStatus())
+                .qualityStatus(assessmentImage.getQualityStatus())
+                .detectSlotStatus(assessmentImage.getDetectSlotStatus())
+                .selectedForMeasurement(assessmentImage.getSelectedForMeasurement())
+                .build();
+    }
+
+    /**
+     * 删除指定评测图片。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验评测归属关系</li>
+     *   <li>删除目标图片记录</li>
+     *   <li>让后续采集进度按最新图片集合重新计算</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @param imageId 图片 ID
+     * @return 无返回值
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteImage(AuthContext authContext, String assessmentId, String imageId) {
+        loadOwned(authContext, assessmentId);
+        assessmentImageMapper.deleteById(imageId);
+    }
+
+    /**
+     * 基于 object_key 执行槽位识别占位逻辑。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>读取对象键中的图位线索</li>
+     *   <li>映射为稳定槽位枚举</li>
+     *   <li>输出置信度和用户确认标记</li>
+     * </ol>
+     *
+     * @param objectKey 对象键
+     * @return 检测结果
+     */
+    public Map<String, Object> detectSlot(String objectKey) {
+        String slot = detectSlotFromObjectKey(objectKey);
+        return Map.of(
+                "slot", slot,
+                "confidence", "UNKNOWN".equals(slot) ? 0.4 : 0.92,
+                "alternatives", List.of(),
+                "requires_user_confirmation", "UNKNOWN".equals(slot)
+        );
+    }
+
+    /**
+     * 对单图执行即时质检占位逻辑。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>读取图片记录确认其存在</li>
+     *   <li>返回通过态与空失败项列表</li>
+     *   <li>供拍摄页即时门控链路复用</li>
+     * </ol>
+     *
+     * @param imageId 图片 ID
+     * @return 质检结果
+     */
+    public Map<String, Object> qualityCheck(String imageId) {
+        AssessmentImage assessmentImage = assessmentImageMapper.selectById(imageId);
+        if (assessmentImage == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        return Map.of(
+                "image_id", imageId,
+                "passed", true,
+                "failed_checks", List.of(),
+                "hint", "质量通过"
+        );
+    }
+
+    /**
+     * 提交评测进入异步编排。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验图位最小证据是否满足</li>
+     *   <li>预占一次配额并推进状态到 QUEUED</li>
+     *   <li>写入异步队列等待 worker 后续消费</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @return 当前评测状态
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public AssessmentStatusVO submit(AuthContext authContext, String assessmentId) {
+        Assessment assessment = loadOwned(authContext, assessmentId);
+        if (ACTIVE_STAGES.contains(assessment.getState()) || "COMPLETED".equals(assessment.getState())) {
+            return statusOf(assessment);
+        }
+        validateMinimalEvidence(assessment);
+        quotaService.reserve(authContext.subjectType(), authContext.subjectId(), assessmentId);
+        assessment.setState("QUEUED");
+        assessmentMapper.updateById(assessment);
+        assessmentQueueClient.enqueue(Map.of(
+                "assessment_id", assessmentId,
+                "owner_type", authContext.subjectType(),
+                "owner_id", authContext.subjectId()
+        ));
+        return statusOf(assessment);
+    }
+
+    /**
+     * 查询异步评测状态。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验主体归属</li>
+     *   <li>读取当前状态、预留态与是否完成</li>
+     *   <li>返回轮询接口要求的状态视图</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @return 状态视图
+     */
+    public AssessmentStatusVO status(AuthContext authContext, String assessmentId) {
+        return statusOf(loadOwned(authContext, assessmentId));
+    }
+
+    /**
+     * 返回已落库报告。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验主体归属</li>
+     *   <li>确认报告已就绪</li>
+     *   <li>将 JSON 字符串反序列化后返回</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @return 报告对象
+     */
+    public Object report(AuthContext authContext, String assessmentId) {
+        Assessment assessment = loadOwned(authContext, assessmentId);
+        if (assessment.getReport() == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "报告尚未就绪");
+        }
+        try {
+            return objectMapper.readValue(assessment.getReport(), Map.class);
+        } catch (JsonProcessingException exception) {
+            throw new BusinessException(ErrorCode.INTERNAL);
+        }
+    }
+
+    /**
+     * 补全后发起增量重算。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验主体归属与评测存在</li>
+     *   <li>重置状态到 QUEUED 但不再预占配额</li>
+     *   <li>写入异步队列等待 worker 再次处理</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @return 重算回执
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public AssessmentResubmitVO resubmit(AuthContext authContext, String assessmentId) {
+        Assessment assessment = loadOwned(authContext, assessmentId);
+        assessment.setState("QUEUED");
+        assessmentMapper.updateById(assessment);
+        assessmentQueueClient.enqueue(Map.of(
+                "assessment_id", assessmentId,
+                "owner_type", authContext.subjectType(),
+                "owner_id", authContext.subjectId()
+        ));
+        return AssessmentResubmitVO.builder()
+                .assessmentId(assessmentId)
+                .reportVersion(assessment.getReportVersion() + 1)
+                .state("QUEUED")
+                .newlyUnlockedDimensions(List.of())
+                .charged(false)
+                .build();
+    }
+
+    /**
+     * 推进评测状态机。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>加载目标评测记录</li>
+     *   <li>覆盖新的状态值</li>
+     *   <li>持久化留证供轮询接口读取</li>
+     * </ol>
+     *
+     * @param assessmentId 评测 ID
+     * @param state 新状态
+     * @return 无返回值
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void advanceState(String assessmentId, String state) {
+        Assessment assessment = assessmentMapper.selectById(assessmentId);
+        assessment.setState(state);
+        assessmentMapper.updateById(assessment);
+    }
+
+    /**
+     * 查询评测模式。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>加载目标评测</li>
+     *   <li>读取其 full 或 partial 模式</li>
+     *   <li>返回给 mock 引擎生成对应报告</li>
+     * </ol>
+     *
+     * @param assessmentId 评测 ID
+     * @return 评测模式
+     */
+    public String modeOf(String assessmentId) {
+        return assessmentMapper.selectById(assessmentId).getMode();
+    }
+
+    /**
+     * 写入报告并完成评测。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>保存报告 JSON 与完成时间</li>
+     *   <li>递增报告版本号并置状态为 COMPLETED</li>
+     *   <li>若存在预留配额则执行确认扣减</li>
+     * </ol>
+     *
+     * @param assessmentId 评测 ID
+     * @param report 报告 JSON
+     * @param ownerType 主体类型
+     * @param ownerId 主体标识
+     * @return 无返回值
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void complete(String assessmentId, String report, String ownerType, String ownerId) {
+        Assessment assessment = assessmentMapper.selectById(assessmentId);
+        assessment.setState("COMPLETED");
+        assessment.setReport(report);
+        assessment.setReportVersion(assessment.getReportVersion() + 1);
+        assessment.setCompletedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        assessmentMapper.updateById(assessment);
+        if (quotaService.reservedCount(ownerType, ownerId) > 0) {
+            quotaService.confirm(ownerType, ownerId, assessmentId);
+        }
+    }
+
+    /**
+     * 将评测置为失败并释放配额。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>更新状态为 FAILED</li>
+     *   <li>若当前存在预留则执行释放</li>
+     *   <li>保留失败记录供前端展示与排查</li>
+     * </ol>
+     *
+     * @param assessmentId 评测 ID
+     * @param ownerType 主体类型
+     * @param ownerId 主体标识
+     * @return 无返回值
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void fail(String assessmentId, String ownerType, String ownerId) {
+        Assessment assessment = assessmentMapper.selectById(assessmentId);
+        assessment.setState("FAILED");
+        assessmentMapper.updateById(assessment);
+        if (quotaService.reservedCount(ownerType, ownerId) > 0) {
+            quotaService.release(ownerType, ownerId, assessmentId);
+        }
+    }
+
+    private Assessment loadOwned(AuthContext authContext, String assessmentId) {
+        Assessment assessment = assessmentMapper.selectById(assessmentId);
+        if (assessment == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        if (!assessment.getOwnerType().equals(authContext.subjectType()) || !assessment.getOwnerId().equals(authContext.subjectId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+        return assessment;
+    }
+
+    private AssessmentVO toAssessmentVO(Assessment assessment) {
+        return AssessmentVO.builder()
+                .assessmentId(assessment.getAssessmentId())
+                .mode(assessment.getMode())
+                .state(assessment.getState())
+                .label(assessment.getLabel())
+                .reportVersion(assessment.getReportVersion())
+                .collectProgress(buildCollectProgress(assessment.getAssessmentId()))
+                .createdAt(assessment.getCreatedAt())
+                .completedAt(assessment.getCompletedAt())
+                .build();
+    }
+
+    private CollectProgressVO buildCollectProgress(String assessmentId) {
+        List<AssessmentImage> images = assessmentImageMapper.selectByAssessmentId(assessmentId);
+        Map<String, Integer> slotCounts = new LinkedHashMap<>();
+        for (String slot : REQUIRED_SLOTS) {
+            slotCounts.put(slot, 0);
+        }
+        for (AssessmentImage image : images) {
+            if (slotCounts.containsKey(image.getSlot())) {
+                slotCounts.put(image.getSlot(), slotCounts.get(image.getSlot()) + 1);
+            }
+        }
+        List<String> missingSlots = new ArrayList<>();
+        int completed = 0;
+        for (String slot : REQUIRED_SLOTS) {
+            if (slotCounts.get(slot) > 0) {
+                completed++;
+            } else {
+                missingSlots.add(slot);
+            }
+        }
+        return CollectProgressVO.builder()
+                .slotCounts(slotCounts)
+                .requiredProgress(CollectProgressVO.RequiredProgressVO.builder()
+                        .requiredSlotsTotal(REQUIRED_SLOTS.size())
+                        .requiredSlotsCompleted(completed)
+                        .allRequiredCaptured(missingSlots.isEmpty())
+                        .missingSlots(missingSlots)
+                        .build())
+                .build();
+    }
+
+    private void validateMinimalEvidence(Assessment assessment) {
+        List<AssessmentImage> images = assessmentImageMapper.selectByAssessmentId(assessment.getAssessmentId());
+        Set<String> availableSlots = images.stream().map(AssessmentImage::getSlot).collect(java.util.stream.Collectors.toSet());
+        if ("full".equals(assessment.getMode()) && !availableSlots.containsAll(MIN_FULL_EVIDENCE)) {
+            throw new BusinessException(ErrorCode.MIN_EVIDENCE_UNMET);
+        }
+        if ("partial".equals(assessment.getMode()) && availableSlots.isEmpty()) {
+            throw new BusinessException(ErrorCode.MIN_EVIDENCE_UNMET);
+        }
+    }
+
+    private String detectSlotFromObjectKey(String objectKey) {
+        String normalized = objectKey.toUpperCase();
+        for (String slot : REQUIRED_SLOTS) {
+            if (normalized.contains(slot)) {
+                return slot;
+            }
+        }
+        return "UNKNOWN";
+    }
+
+    private AssessmentStatusVO statusOf(Assessment assessment) {
+        int progress = switch (assessment.getState()) {
+            case "QUEUED" -> 10;
+            case "QUALITY_GATE" -> 30;
+            case "MEASURING" -> 60;
+            case "AGGREGATING" -> 85;
+            case "COMPLETED" -> 100;
+            case "FAILED" -> 100;
+            default -> 0;
+        };
+        String quotaReservation = switch (assessment.getState()) {
+            case "COMPLETED" -> "confirmed";
+            case "FAILED" -> "released";
+            default -> ACTIVE_STAGES.contains(assessment.getState()) ? "reserved" : null;
+        };
+        return AssessmentStatusVO.builder()
+                .assessmentId(assessment.getAssessmentId())
+                .state(assessment.getState())
+                .currentStage(ACTIVE_STAGES.contains(assessment.getState()) ? assessment.getState() : null)
+                .progress(progress)
+                .etaSeconds(progress >= 100 ? 0 : 12)
+                .nextPollMs(progress >= 100 ? null : 1500)
+                .dimensions(List.of())
+                .quotaReservation(quotaReservation)
+                .resultReady("COMPLETED".equals(assessment.getState()))
+                .failureReason("FAILED".equals(assessment.getState()) ? "处理失败" : null)
+                .retryable("FAILED".equals(assessment.getState()))
+                .build();
+    }
+}

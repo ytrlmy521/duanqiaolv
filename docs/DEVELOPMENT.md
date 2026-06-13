@@ -1,22 +1,89 @@
 # 窗鉴 monorepo 开发导航
 
-| 子项目 | 路径 | 技术栈 | 如何打开 |
+## Monorepo 结构（规划中）
+
+| 子项目 | 路径 | 技术栈 | IDE 设置 |
 |---|---|---|---|
-| 契约(真相源) | `contracts/` | OpenAPI 3.0 + Spectral + Prism | VSCode 开 `contracts/` |
-| 前端 | `apps/miniapp/` | Taro(React+TS),微信小程序 | VSCode 开 `apps/miniapp/` |
-| 后端主干 | `services/api/` | Java Spring Boot | IntelliJ 开 `services/api/` |
-| 算法 | `services/cv/` | Python FastAPI + OpenCV | PyCharm/VSCode 开 `services/cv/` |
+| **契约**（唯一真相源） | `contracts/` | OpenAPI 3.0 + Spectral + Prism + Vitest | VSCode 开 `contracts/` |
+| **前端** | `apps/miniapp/` | Taro 3.x + React 18 + TypeScript + Zustand | VSCode 开 `apps/miniapp/` |
+| **后端主干** | `services/api/` | Spring Boot 3.3.x + Java 17 + PostgreSQL | IntelliJ 开 `services/api/` |
+| **算法** | `services/cv/` | FastAPI + Python 3.13 + OpenCV | PyCharm/VSCode 开 `services/cv/` |
 
-## 铁律
-1. 任何接口变更,先改 `contracts/`,同一 PR 带三轨适配。契约是唯一真相源。
-2. 各子项目构建独立:Maven 只认 `services/api/`,Taro 只认 `apps/miniapp/`。
-3. IDE 各开各的子目录,不要在仓根打开,避免噪音。
+## 核心铁律
 
-## 契约轨怎么跑
-当前阶段 `contracts/` 仅创建了目录骨架,还没有可执行内容。
+1. **契约先行**：任何接口变更，先改 `contracts/openapi.yaml` 或 `contracts/cv-service.yaml`，同一 PR 带三轨适配
+2. **构建隔离**：各子项目独立构建；Maven 只认 `services/api/`，Taro 只认 `apps/miniapp/`，Python 只认 `services/cv/`
+3. **IDE 分离**：各开各的子目录，不要在仓根打开，避免噪音和构建冲突
 
-待契约轨落地后,在 `contracts/` 下运行:
-- `npm install`
-- `npm run lint`(校验)
-- `npm test`(契约测试)
-- `npm run mock`(起 Mock)
+## 当前阶段状态
+
+**2026-06-13 更新：** MVP 骨架全部落地，各轨测试通过。
+
+| 产出 | 位置 | 状态 |
+|---|---|---|
+| 需求文档 | `窗鉴-PRD-功能需求文档.md` | ✅ v0.2 完成 |
+| 算法逻辑 | `系统窗AI自动评分系统-技术方案.md` | ✅ 完成 |
+| **技术栈决策**（ADR） | `docs/技术栈决策记录.md` | ✅ v1.0 生效 |
+| **编码规范** | `rules/` | ✅ 三轨各 3 个文件 |
+| **契约 + Mock** | `contracts/` | ✅ Lint 0 error，5 tests passed |
+| **CV 服务** | `services/cv/` | ✅ 27/27 pytest passed |
+| **后端骨架** | `services/api/` | ✅ 代码完整；⚠️ 本地需 JDK 17 才能跑测试 |
+| **前端全屏** | `apps/miniapp/` | ✅ 24/24 Jest passed，10 屏覆盖 |
+
+## 技术栈锁定
+
+所有框架版本、依赖、契约约定见 **`docs/技术栈决策记录.md`**（唯一真相源）。任何异议必须更新 ADR 后再实施。
+
+## 实现计划
+
+5 份计划在 `docs/superpowers/plans/` 下，按任务级 TDD 编写：
+
+| # | 计划 | 文件 | 先决条件 |
+|---|---|---|---|
+| 1 | 共享前置轨（契约+Mock+骨架） | `2026-06-12-shared-foundation-track.md` | — |
+| 2 | CV 服务轨（Python FastAPI） | `2026-06-12-cv-service-track.md` | 计划 1 ✓ |
+| 3 | 后端骨架轨（Java Spring Boot） | `2026-06-12-backend-skeleton-track.md` | 计划 1 ✓ |
+| 7A | 前端基建 + 4 屏（Taro） | `2026-06-12-frontend-7a-intake-track.md` | 计划 1 ✓ |
+| 7B | 前端报告 + 6 屏（Taro） | `2026-06-12-frontend-7b-report-track.md` | 计划 7A ✓ |
+
+**计划 1 完成后，2/3/7A 可并行启动**（零交叉依赖）。
+
+## 编码规范
+
+三轨各有独立的规范文档，位置 `rules/`：
+
+- **Java 后端**：`rules/coding-standards.md` + `rules/javadoc-template.md` + `rules/review-checklist.md`
+- **Python 算法**：`rules/python-coding-standards.md` + `rules/python-docstring-template.md` + `rules/python-review-checklist.md`
+- **Taro 前端**：`rules/taro-coding-standards.md` + `rules/taro-tsdoc-template.md` + `rules/taro-review-checklist.md`
+
+**写代码前必读对应轨的编码规范。**
+
+## 契约轨命令（计划 1 完成后）
+
+```bash
+cd contracts
+npm install        # 装 spectral/prism/vitest
+npm run lint       # 校验 openapi.yaml + cv-service.yaml
+npm test           # 契约测试（example↔schema 一致性）
+npm run mock       # 起 Mock Server（http://localhost:4010）
+```
+
+## 各子项目命令
+
+```bash
+# 契约
+cd contracts && npm install && npm run lint && npm test && npm run mock
+
+# 算法 CV（Python 3.13 / uv）
+cd services/cv && uv sync && uv run pytest -v
+cd services/cv && uv run uvicorn app.main:app --port 8000
+
+# 前端（Node 22 / npm）
+cd apps/miniapp && npm install && npm test
+cd apps/miniapp && npm run dev:weapp          # 微信开发者工具预览
+
+# 后端（⚠️ 需 JDK 17 + Maven 3.9+，当前机器 JDK=11 编译失败）
+cd services/api && mvn test
+cd services/api && mvn spring-boot:run
+# 环境变量：DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET
+```

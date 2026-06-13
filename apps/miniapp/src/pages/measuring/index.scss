@@ -1,0 +1,21 @@
+@import "../../styles/tokens.scss";
+
+.measuring {
+  min-height: 100vh;
+  padding: $space-5;
+  background: $color-bg-page;
+  text-align: center;
+}
+
+.measuring__progress {
+  height: 6px;
+  margin: $space-4 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: $color-bg-sunk;
+}
+
+.measuring__progress-fill {
+  height: 100%;
+  background: $color-accent;
+}

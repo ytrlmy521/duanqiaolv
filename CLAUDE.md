@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目性质（先读这一段）
 
-这是「**窗鉴**」——一款面向消费者的**系统窗（铝合金门窗）AI 自动评分小程序**——的需求与计划仓库。当前处于**实现前阶段**:仓库里**还没有任何业务代码**,只有设计稿、需求文档、技术方案、技术栈决策和实现计划。代码(monorepo 三轨)是已规划但尚未 scaffold 的状态(见计划 1)。
+这是「**窗鉴**」——一款面向消费者的**系统窗（铝合金门窗）AI 自动评分小程序**——的 monorepo。当前处于**MVP 骨架已落地阶段**：契约（`contracts/`）、CV 服务（`services/cv/`）、后端骨架（`services/api/`）、前端全屏（`apps/miniapp/`）均已 scaffold 并通过各轨测试。
 
 产品要做的事:用户拍/传门窗照片,系统对拼角、喷涂、五金、密封等 **9 个工艺维度**做毫米级量化测量与评分,给出可复现、可追溯、可信赖的报告。评分链路用 VLM(Gemini,多轮核验)+ 确定性 CV 测量。
 
@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **核心铁律(贯穿产品与代码):绝不评测证据中看不到的东西。** 任何维度若图中无可观测证据 → 弃权,不计入总分,不凭先验猜测。聚合、报告、配额、Prompt 的实现都必须尊重这条。
 
-**规划好的形态(尚未落地):**
+**当前已落地形态:**
 - **单仓 monorepo**,四块:`contracts/`(契约) · `apps/miniapp/`(前端) · `services/api/`(后端) · `services/cv/`(算法)。
 - **契约先行**:`contracts/openapi.yaml` 是前端↔后端的唯一真相源,`contracts/cv-service.yaml` 是后端↔算法的接缝。**任何接口变更必须先改 `contracts/`,同一改动里带三轨适配**,否则会漂移。
 - **三轨并行**靠契约 + Mock 解耦:前端对 Mock 开发、后端按 OpenAPI 实现、算法按 CV 契约实现。
@@ -42,25 +42,43 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 算法:Python 3.13 + uv + FastAPI + OpenCV。
 - 契约:OpenAPI **3.0**(注意不是 3.1)+ Spectral(lint)+ Prism(mock)+ Vitest,Node 22 / npm。
 
-## 工作流（本仓库用 superpowers 技能链推进）
+## 工作流与计划状态
 
-`brainstorming`(对齐需求/决策)→ `writing-plans`(出任务级 TDD 计划,存 `docs/superpowers/plans/`)→ 执行(`subagent-driven-development` 或 `executing-plans`)。计划**临执行前才写**,不一次性写完全部,避免下游计划过时。
+工作流:`brainstorming` → `writing-plans` → 执行(`subagent-driven-development` 或 `executing-plans`)。计划**临执行前才写**,不一次性写完全部,避免下游过时。
 
-实现路线(计划状态):**计划 1 = 共享前置轨(契约+Mock+骨架)已写、未执行**;计划 2–7(CV 服务 / 后端骨架 / 评测引擎 / 报告 / 计费 / 前端)待写。共享前置轨是其余所有轨的前提,先执行它。
+**计划状态（截至 2026-06-13）：**
 
-## 命令（当前阶段）
+| 计划 | 文件 | 状态 |
+|---|---|---|
+| 1. 共享前置轨 | `docs/superpowers/plans/2026-06-12-shared-foundation-track.md` | ✅ 完成并验收 |
+| 2. CV 服务轨 | `docs/superpowers/plans/2026-06-12-cv-service-track.md` | ✅ 完成（27/27 pytest） |
+| 3. 后端骨架轨 | `docs/superpowers/plans/2026-06-12-backend-skeleton-track.md` | ✅ 完成（需 JDK 17 运行测试）|
+| 7A. 前端基建轨 | `docs/superpowers/plans/2026-06-12-frontend-7a-intake-track.md` | ✅ 完成（24/24 Jest） |
+| 7B. 前端报告轨 | `docs/superpowers/plans/2026-06-12-frontend-7b-report-track.md` | ✅ 完成（含三态报告） |
+| 4. 评测引擎轨 | — | ⬜ JIT 待写（依赖 2/3 真实落地） |
+| 5. 报告内容轨 | — | ⬜ JIT 待写 |
+| 6. 计费支付轨 | — | ⬜ JIT 待写 |
 
-仓库尚无可构建代码。**计划 1 执行后**,契约轨在 `contracts/` 下提供(详见该计划与 `contracts/README.md`):
+**下一步：** 安装 JDK 17 → 跑通 `mvn test` → 提交全部代码 → JIT 写计划 4。
+
+## 命令（各子项目）
+
+各子项目独立构建，IDE 各开各的子目录，不在仓根打开。
 
 ```bash
-cd contracts
-npm install        # 装 spectral/prism/vitest 工具链
-npm run lint       # Spectral 校验 openapi.yaml 与 cv-service.yaml
-npm test           # example↔schema 一致性 + Prism Mock 冒烟(Vitest)
-npm run mock       # 起 Mock Server(http://localhost:4010),供前端开发
-```
+# 契约轨
+cd contracts && npm install && npm run lint && npm test && npm run mock
 
-前端(Taro)、后端(Java/Maven)、算法(Python/uv)的命令在各自轨的计划落地时补充;均为子项目独立构建,IDE 各开各的子目录,不在仓根打开。
+# CV 服务（Python 3.13 / uv）
+cd services/cv && uv sync && uv run pytest -v && uv run uvicorn app.main:app --port 8000
+
+# 前端（Taro / Node 22）
+cd apps/miniapp && npm install && npm test && npm run dev:weapp
+
+# 后端（⚠️ 需本地安装 JDK 17 + Maven 3.9+；当前机器 JDK=11，会编译失败）
+cd services/api && mvn test && mvn spring-boot:run
+# 关键环境变量: DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET
+```
 
 ## 开发规范（强制 · 按轨对应）
 

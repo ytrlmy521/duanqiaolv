@@ -1,0 +1,13 @@
+@import "./styles/tokens.scss";
+
+page,
+body {
+  margin: 0;
+  background: $color-bg-page;
+  color: $color-text-1;
+  font-family: "Inter", "PingFang SC", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}

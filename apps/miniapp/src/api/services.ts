@@ -1,0 +1,51 @@
+import type {
+  AnonymousSession,
+  AssessmentCreateResponse,
+  AssessmentStatusResponse,
+  MeResponse,
+  QuotaResponse,
+  UploadCredential
+} from "@/api/types";
+import { http } from "@/api/http";
+
+export const authApi = {
+  anonymous: () => http.post<AnonymousSession>("/auth/anonymous"),
+  me: () => http.get<MeResponse>("/me")
+};
+
+export const quotaApi = {
+  get: () => http.get<QuotaResponse>("/quota")
+};
+
+export const assessmentApi = {
+  create: (mode: "full" | "partial", label?: string) =>
+    http.post<AssessmentCreateResponse>("/assessments", { mode, label }),
+  uploadCredential: () => http.get<UploadCredential>("/upload-credential"),
+  registerImage: (assessmentId: string, objectKey: string, slot: string) =>
+    http.post(`/assessments/${assessmentId}/images`, { object_key: objectKey, slot }),
+  submit: (id: string) => http.post(`/assessments/${id}/submit`),
+  status: (id: string) => http.get<AssessmentStatusResponse>(`/assessments/${id}/status`)
+};
+
+export const reportApi = {
+  get: (id: string, detail: "summary" | "full" = "summary") =>
+    http.get(`/assessments/${id}/report?detail=${detail}`),
+  share: (id: string) => http.post(`/assessments/${id}/report:share`)
+};
+
+export const historyApi = {
+  list: (tier?: string) =>
+    http.get(`/assessments${tier ? `?tier=${encodeURIComponent(tier)}` : ""}`),
+  stats: () => http.get("/assessments:stats"),
+  rename: (id: string, label: string) => http.patch(`/assessments/${id}`, { label }),
+  remove: (id: string) => http.del(`/assessments/${id}`)
+};
+
+export const completionApi = {
+  missingSlots: (id: string) => http.get(`/assessments/${id}/missing-slots`),
+  resubmit: (id: string) => http.post(`/assessments/${id}/resubmit`)
+};
+
+export const uploadApi = {
+  detectSlot: (objectKey: string) => http.post("/images:detect-slot", { object_key: objectKey })
+};
