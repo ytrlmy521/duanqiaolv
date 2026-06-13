@@ -15,6 +15,10 @@ public class AppProperties {
 
     private long uploadMaxSizeBytes = 10L * 1024 * 1024;
 
+    private String shareBaseUrl = "https://s.chuangjian.example/";
+
+    private int shareTtlDays = 7;
+
     private final Worker worker = new Worker();
 
     @Data

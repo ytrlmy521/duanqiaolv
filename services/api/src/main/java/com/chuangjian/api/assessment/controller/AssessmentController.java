@@ -10,9 +10,11 @@ import com.chuangjian.api.assessment.dto.CreateAssessmentRequest;
 import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
 import com.chuangjian.api.assessment.dto.MissingSlotsVO;
 import com.chuangjian.api.assessment.dto.RegisterImageRequest;
+import com.chuangjian.api.assessment.dto.ReportShareVO;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.assessment.service.AssessmentHistoryService;
 import com.chuangjian.api.assessment.service.AssessmentService;
+import com.chuangjian.api.assessment.service.ReportShareService;
 import com.chuangjian.api.common.AuthContext;
 import com.chuangjian.api.common.CurrentSubject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,10 +37,16 @@ public class AssessmentController {
 
     private final AssessmentService assessmentService;
     private final AssessmentHistoryService assessmentHistoryService;
+    private final ReportShareService reportShareService;
 
-    public AssessmentController(AssessmentService assessmentService, AssessmentHistoryService assessmentHistoryService) {
+    public AssessmentController(
+            AssessmentService assessmentService,
+            AssessmentHistoryService assessmentHistoryService,
+            ReportShareService reportShareService
+    ) {
         this.assessmentService = assessmentService;
         this.assessmentHistoryService = assessmentHistoryService;
+        this.reportShareService = reportShareService;
     }
 
     /**
@@ -348,5 +356,24 @@ public class AssessmentController {
             @Valid @RequestBody RenameAssessmentRequest renameRequest,
             HttpServletRequest request) {
         return assessmentHistoryService.rename(CurrentSubject.require(request), id, renameRequest.getLabel());
+    }
+
+    /**
+     * 生成报告分享凭证。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>提取当前主体</li>
+     *   <li>校验报告就绪并签发分享凭证</li>
+     *   <li>返回分享链接与过期时间</li>
+     * </ol>
+     *
+     * @param id 评测 ID
+     * @param request HTTP 请求
+     * @return 分享凭证
+     */
+    @PostMapping("/assessments/{id}/report:share")
+    public ReportShareVO shareReport(@PathVariable("id") String id, HttpServletRequest request) {
+        return reportShareService.share(CurrentSubject.require(request), id);
     }
 }
