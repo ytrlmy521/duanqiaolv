@@ -1,6 +1,6 @@
 # 窗鉴 — 系统窗 AI 自动评分小程序
 
-**当前阶段：** MVP 骨架已落地（契约/CV/后端/前端均已实现，测试通过）
+**当前阶段：** MVP 骨架与评测引擎主链路已落地；补全增量重算待执行，计费/限流已在当前工作区实现待提交
 
 ---
 
@@ -38,21 +38,32 @@
 
 ### 当前在做什么？
 
-**计划 1（共享前置轨）** 执行中：
-- 产出：`contracts/` 目录（OpenAPI 3.0 契约 + Mock）
-- 完成后，2/3/7A 三轨可并行开发（零交叉依赖）
+- 已完成：计划 1 / 2 / 3 / 4 / 7A / 7B
+- 待执行：计划 5（补全增量重算）
+- 待提交：计划 6（计费支付 + 防刷限流）
 
 ### 代码怎么跑？
 
-**当前：** 仓库无可构建代码，只有规划与规范。
-
-**计划 1 完成后：**
 ```bash
+# 契约
 cd contracts
-npm install && npm run lint && npm run mock  # 起 Mock Server
+npm install && npm run lint && npm test && npm run mock
+
+# CV 服务
+cd services/cv
+uv sync && uv run pytest -v
+uv run uvicorn app.main:app --port 8000
+
+# 小程序前端
+cd apps/miniapp
+npm install && npm test && npm run dev:weapp
+
+# 后端 API
+cd services/api
+mvn test && mvn spring-boot:run
 ```
 
-各子项目（前端/后端/算法）有独立的构建命令，详见对应的 `README.md`。
+后端要求 `JDK 17` 与 `Maven 3.9+`；关键环境变量见 [C:\Users\User\Documents\duanqiaolv\CLAUDE.md](C:\Users\User\Documents\duanqiaolv\CLAUDE.md)。
 
 ---
 

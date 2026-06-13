@@ -11,8 +11,12 @@ import com.chuangjian.api.assessment.entity.Assessment;
 import com.chuangjian.api.assessment.mapper.AssessmentImageMapper;
 import com.chuangjian.api.assessment.mapper.AssessmentMapper;
 import com.chuangjian.api.common.AuthContext;
+import com.chuangjian.api.common.BusinessException;
+import com.chuangjian.api.common.ErrorCode;
 import com.chuangjian.api.common.IdGenerator;
 import com.chuangjian.api.common.TokenService;
+import com.chuangjian.api.billing.config.RateLimitProperties;
+import com.chuangjian.api.infra.RateLimiter;
 import com.chuangjian.api.infra.WechatClient;
 import com.chuangjian.api.quota.dto.QuotaVO;
 import com.chuangjian.api.quota.service.QuotaService;
@@ -37,6 +41,8 @@ public class AuthService {
     private final AssessmentImageMapper assessmentImageMapper;
     private final QuotaService quotaService;
     private final WechatClient wechatClient;
+    private final RateLimiter rateLimiter;
+    private final RateLimitProperties rateLimitProperties;
 
     public AuthService(
             TokenService tokenService,
@@ -45,7 +51,9 @@ public class AuthService {
             AssessmentMapper assessmentMapper,
             AssessmentImageMapper assessmentImageMapper,
             QuotaService quotaService,
-            WechatClient wechatClient
+            WechatClient wechatClient,
+            RateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties
     ) {
         this.tokenService = tokenService;
         this.deviceUserMapper = deviceUserMapper;
@@ -54,6 +62,8 @@ public class AuthService {
         this.assessmentImageMapper = assessmentImageMapper;
         this.quotaService = quotaService;
         this.wechatClient = wechatClient;
+        this.rateLimiter = rateLimiter;
+        this.rateLimitProperties = rateLimitProperties;
     }
 
     /**
@@ -69,7 +79,10 @@ public class AuthService {
      * @return 匿名令牌对
      */
     @Transactional(rollbackFor = Exception.class)
-    public TokenPairVO anonymous() {
+    public TokenPairVO anonymous(String ip) {
+        if (!rateLimiter.tryAcquire("anon:ip:" + ip, rateLimitProperties.getAnonPerHour(), 3600)) {
+            throw new BusinessException(ErrorCode.RATE_LIMITED);
+        }
         DeviceUser deviceUser = new DeviceUser();
         deviceUser.setDeviceUserId(IdGenerator.next("dev_"));
         deviceUser.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
@@ -126,6 +139,28 @@ public class AuthService {
         AuthContext authContext = tokenService.parseRefresh(refreshToken);
         String deviceUserId = "device".equals(authContext.subjectType()) ? authContext.subjectId() : ensureLinkedDevice(authContext.subjectId());
         return buildTokenPair(authContext.subjectType(), authContext.subjectId(), false, deviceUserId);
+    }
+
+    /**
+     * 发送短信验证码（带防刷限流）。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>按手机号与 IP 双键限流</li>
+     *   <li>超阈值抛 SMS_RATE_LIMITED</li>
+     *   <li>放行则触发验证码下发（MVP 占位）</li>
+     * </ol>
+     *
+     * @param phone 手机号
+     * @param ip 客户端 IP
+     */
+    public void sendSmsCode(String phone, String ip) {
+        int limit = rateLimitProperties.getSmsPerHour();
+        if (!rateLimiter.tryAcquire("sms:phone:" + phone, limit, 3600)
+                || !rateLimiter.tryAcquire("sms:ip:" + ip, limit, 3600)) {
+            throw new BusinessException(ErrorCode.SMS_RATE_LIMITED);
+        }
+        // MVP:占位,不真实下发短信
     }
 
     /**

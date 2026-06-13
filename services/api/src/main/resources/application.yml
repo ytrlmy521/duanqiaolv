@@ -37,3 +37,10 @@ engine:
   high-score-challenge-threshold: ${ENGINE_HIGH_SCORE_CHALLENGE_THRESHOLD:80}
   low-confidence-variance: ${ENGINE_LOW_CONFIDENCE_VARIANCE:80}
   medium-confidence-variance: ${ENGINE_MEDIUM_CONFIDENCE_VARIANCE:25}
+ratelimit:
+  sms-per-hour: ${RL_SMS:5}
+  anon-per-hour: ${RL_ANON:10}
+  submit-per-hour: ${RL_SUBMIT:10}
+  submit-concurrent-max: ${RL_CONCURRENT:1}
+  upload-per-hour: ${RL_UPLOAD:60}
+  max-images-per-assessment: ${RL_IMAGES:12}

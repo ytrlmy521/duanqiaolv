@@ -42,8 +42,8 @@ public class AuthController {
      * @return 匿名令牌对
      */
     @PostMapping("/auth/anonymous")
-    public TokenPairVO anonymous() {
-        return authService.anonymous();
+    public TokenPairVO anonymous(HttpServletRequest request) {
+        return authService.anonymous(request.getRemoteAddr());
     }
 
     /**
@@ -105,7 +105,8 @@ public class AuthController {
      */
     @PostMapping("/auth/sms-code")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void smsCode(@RequestBody Map<String, String> requestBody) {
+    public void smsCode(@RequestBody Map<String, String> requestBody, HttpServletRequest request) {
+        authService.sendSmsCode(requestBody.get("phone"), request.getRemoteAddr());
     }
 
     /**

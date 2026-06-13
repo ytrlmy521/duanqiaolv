@@ -55,11 +55,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 3. 后端骨架轨 | `docs/superpowers/plans/2026-06-12-backend-skeleton-track.md` | ✅ 完成（需 JDK 17 运行测试）|
 | 7A. 前端基建轨 | `docs/superpowers/plans/2026-06-12-frontend-7a-intake-track.md` | ✅ 完成（24/24 Jest） |
 | 7B. 前端报告轨 | `docs/superpowers/plans/2026-06-12-frontend-7b-report-track.md` | ✅ 完成（含三态报告） |
-| 4. 评测引擎轨 | — | ⬜ JIT 待写（依赖 2/3 真实落地） |
-| 5. 报告内容轨 | — | ⬜ JIT 待写 |
-| 6. 计费支付轨 | — | ⬜ JIT 待写 |
+| 4. 评测引擎轨 | `docs/superpowers/plans/2026-06-13-assessment-engine-track.md` | ✅ 完成并提交（`953c174`） |
+| 5. 补全增量重算轨 | `docs/superpowers/plans/2026-06-13-completion-recompute-track.md` | 🟡 计划已写，待执行 |
+| 6. 计费支付+防刷轨 | `docs/superpowers/plans/2026-06-13-billing-rate-limiting-track.md` | 🟡 当前工作区已实现并通过本地测试，待提交 |
 
-**下一步：** 安装 JDK 17 → 跑通 `mvn test` → 提交全部代码 → JIT 写计划 4。
+**下一步：** 提交计划 6 当前工作区变更，然后执行计划 5（会与 `AssessmentService` 接线交叉，合并前先 rebase）。
 
 ## 命令（各子项目）
 
@@ -75,7 +75,7 @@ cd services/cv && uv sync && uv run pytest -v && uv run uvicorn app.main:app --p
 # 前端（Taro / Node 22）
 cd apps/miniapp && npm install && npm test && npm run dev:weapp
 
-# 后端（⚠️ 需本地安装 JDK 17 + Maven 3.9+；当前机器 JDK=11，会编译失败）
+# 后端（需 JDK 17 + Maven 3.9+）
 cd services/api && mvn test && mvn spring-boot:run
 # 关键环境变量: DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET
 ```

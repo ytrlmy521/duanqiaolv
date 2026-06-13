@@ -13,7 +13,11 @@
 
 - 已实现：匿名登录、统一登录骨架、`/me`、`/quota`、创建评测、上传凭证、图片登记、提交测量、状态轮询、报告读取、重算、评测中间产物落库、`BLOCKED_RESHOOT/BLOCKED_AUTHENTICITY` 状态
 - 已实现的评测引擎：`CvClient` 调 `services/cv`、`VlmClient` 接代理 Gemini、Pass A/B/C/Challenger Prompt Pack、确定性聚合器、完整/局部/真实性存疑三态报告
+- 已实现计费闭环：`GET /products`、`POST /orders`、`POST /payments/callback/{channel}`、`GET /wallet/transactions`
+- 已实现防刷限流接缝：`PaymentClient` + `MockPaymentClient`、`RateLimiter` + `RedisRateLimiter`，测试层使用 `InMemoryRateLimiter`
 - 仍为 MVP 的边界：真实性仍是单次轻量判定；Prompt few-shot/锚点图集与分类器接入留待后续阶段；测试默认使用 `StubCvClient/StubVlmClient`
+- 支付仍为 MVP：回调按 `purchase_order.status` 幂等入账，真实 WxPay v3 / Apple IAP 验签与退款留后续阶段
+- 限流阈值通过 `ratelimit.*` 配置：SMS 5/h、匿名 10/h、发起 10/h、并发 1、上传 60/h、单评测图 12
 - 生产实现仍按 PostgreSQL + Redis 设计；测试层因当前机器无 Docker，改为 `H2 + 内存队列/预留存储` 运行
 
 ## 测试

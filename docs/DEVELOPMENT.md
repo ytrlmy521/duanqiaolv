@@ -1,6 +1,6 @@
 # 窗鉴 monorepo 开发导航
 
-## Monorepo 结构（规划中）
+## Monorepo 结构
 
 | 子项目 | 路径 | 技术栈 | IDE 设置 |
 |---|---|---|---|
@@ -27,8 +27,10 @@
 | **编码规范** | `rules/` | ✅ 三轨各 3 个文件 |
 | **契约 + Mock** | `contracts/` | ✅ Lint 0 error，5 tests passed |
 | **CV 服务** | `services/cv/` | ✅ 27/27 pytest passed |
-| **后端骨架** | `services/api/` | ✅ 代码完整；⚠️ 本地需 JDK 17 才能跑测试 |
+| **后端骨架** | `services/api/` | ✅ 代码完整；本地需 JDK 17 跑测试 |
 | **前端全屏** | `apps/miniapp/` | ✅ 24/24 Jest passed，10 屏覆盖 |
+| **评测引擎** | `services/api/` | ✅ 已提交（`953c174`） |
+| **计费/限流** | `services/api/` | 🟡 当前工作区已实现并通过本地测试，待提交 |
 
 ## 技术栈锁定
 
@@ -36,17 +38,20 @@
 
 ## 实现计划
 
-5 份计划在 `docs/superpowers/plans/` 下，按任务级 TDD 编写：
+8 份计划在 `docs/superpowers/plans/` 下，按任务级 TDD 编写：
 
 | # | 计划 | 文件 | 先决条件 |
 |---|---|---|---|
 | 1 | 共享前置轨（契约+Mock+骨架） | `2026-06-12-shared-foundation-track.md` | — |
 | 2 | CV 服务轨（Python FastAPI） | `2026-06-12-cv-service-track.md` | 计划 1 ✓ |
 | 3 | 后端骨架轨（Java Spring Boot） | `2026-06-12-backend-skeleton-track.md` | 计划 1 ✓ |
+| 4 | 评测引擎轨（真实 VLM + CV + 三态报告） | `2026-06-13-assessment-engine-track.md` | 计划 2/3 ✓ |
+| 5 | 补全增量重算轨 | `2026-06-13-completion-recompute-track.md` | 计划 4 ✓ |
+| 6 | 计费支付 + 防刷限流轨 | `2026-06-13-billing-rate-limiting-track.md` | 计划 3 ✓ |
 | 7A | 前端基建 + 4 屏（Taro） | `2026-06-12-frontend-7a-intake-track.md` | 计划 1 ✓ |
 | 7B | 前端报告 + 6 屏（Taro） | `2026-06-12-frontend-7b-report-track.md` | 计划 7A ✓ |
 
-**计划 1 完成后，2/3/7A 可并行启动**（零交叉依赖）。
+已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4**。当前建议顺序：先提交计划 6，再执行计划 5。
 
 ## 编码规范
 
@@ -58,7 +63,7 @@
 
 **写代码前必读对应轨的编码规范。**
 
-## 契约轨命令（计划 1 完成后）
+## 契约轨命令
 
 ```bash
 cd contracts
@@ -82,7 +87,7 @@ cd services/cv && uv run uvicorn app.main:app --port 8000
 cd apps/miniapp && npm install && npm test
 cd apps/miniapp && npm run dev:weapp          # 微信开发者工具预览
 
-# 后端（⚠️ 需 JDK 17 + Maven 3.9+，当前机器 JDK=11 编译失败）
+# 后端（需 JDK 17 + Maven 3.9+）
 cd services/api && mvn test
 cd services/api && mvn spring-boot:run
 # 环境变量：DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET

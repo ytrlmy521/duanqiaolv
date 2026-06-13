@@ -23,3 +23,10 @@ vlm:
   api-key: test-key
 engine:
   self-consistency-runs: 3
+ratelimit:
+  sms-per-hour: 100000
+  anon-per-hour: 100000
+  submit-per-hour: 100000
+  submit-concurrent-max: 100000
+  upload-per-hour: 100000
+  max-images-per-assessment: 100000

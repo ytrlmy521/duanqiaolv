@@ -16,12 +16,14 @@ import com.chuangjian.api.assessment.entity.AssessmentImage;
 import com.chuangjian.api.assessment.mapper.AssessmentArtifactMapper;
 import com.chuangjian.api.assessment.mapper.AssessmentImageMapper;
 import com.chuangjian.api.assessment.mapper.AssessmentMapper;
+import com.chuangjian.api.billing.config.RateLimitProperties;
 import com.chuangjian.api.common.AuthContext;
 import com.chuangjian.api.common.BusinessException;
 import com.chuangjian.api.common.ErrorCode;
 import com.chuangjian.api.common.IdGenerator;
 import com.chuangjian.api.infra.AssessmentQueueClient;
 import com.chuangjian.api.infra.OssStsService;
+import com.chuangjian.api.infra.RateLimiter;
 import com.chuangjian.api.quota.service.QuotaService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,8 @@ public class AssessmentService {
     private final AssessmentQueueClient assessmentQueueClient;
     private final QuotaService quotaService;
     private final ObjectMapper objectMapper;
+    private final RateLimiter rateLimiter;
+    private final RateLimitProperties rateLimitProperties;
 
     public AssessmentService(
             AssessmentMapper assessmentMapper,
@@ -59,7 +63,9 @@ public class AssessmentService {
             OssStsService ossStsService,
             AssessmentQueueClient assessmentQueueClient,
             QuotaService quotaService,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            RateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties
     ) {
         this.assessmentMapper = assessmentMapper;
         this.assessmentImageMapper = assessmentImageMapper;
@@ -68,6 +74,8 @@ public class AssessmentService {
         this.assessmentQueueClient = assessmentQueueClient;
         this.quotaService = quotaService;
         this.objectMapper = objectMapper;
+        this.rateLimiter = rateLimiter;
+        this.rateLimitProperties = rateLimitProperties;
     }
 
     /**
@@ -155,6 +163,13 @@ public class AssessmentService {
     @Transactional(rollbackFor = Exception.class)
     public ImageRegistrationVO registerImage(AuthContext authContext, String assessmentId, RegisterImageRequest request) {
         Assessment assessment = loadOwned(authContext, assessmentId);
+        if (!rateLimiter.tryAcquire("upload:owner:" + authContext.subjectId(),
+                rateLimitProperties.getUploadPerHour(), 3600)) {
+            throw new BusinessException(ErrorCode.UPLOAD_LIMIT_EXCEEDED);
+        }
+        if (assessmentImageMapper.selectByAssessmentId(assessmentId).size() >= rateLimitProperties.getMaxImagesPerAssessment()) {
+            throw new BusinessException(ErrorCode.UPLOAD_LIMIT_EXCEEDED);
+        }
         String slot = request.getSlot() != null ? request.getSlot() : detectSlotFromObjectKey(request.getObjectKey());
         AssessmentImage assessmentImage = new AssessmentImage();
         assessmentImage.setImageId(IdGenerator.next("img_"));
@@ -272,6 +287,18 @@ public class AssessmentService {
             return statusOf(assessment);
         }
         validateMinimalEvidence(assessment);
+        long active = assessmentMapper.selectCount(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Assessment>()
+                .eq(Assessment::getOwnerType, authContext.subjectType())
+                .eq(Assessment::getOwnerId, authContext.subjectId())
+                .in(Assessment::getState, ACTIVE_STAGES)
+                .ne(Assessment::getAssessmentId, assessmentId));
+        if (active >= rateLimitProperties.getSubmitConcurrentMax()) {
+            throw new BusinessException(ErrorCode.CONCURRENT_LIMIT_EXCEEDED);
+        }
+        if (!rateLimiter.tryAcquire("submit:owner:" + authContext.subjectId(),
+                rateLimitProperties.getSubmitPerHour(), 3600)) {
+            throw new BusinessException(ErrorCode.RATE_LIMITED);
+        }
         quotaService.reserve(authContext.subjectType(), authContext.subjectId(), assessmentId);
         assessment.setState("QUEUED");
         assessmentMapper.updateById(assessment);

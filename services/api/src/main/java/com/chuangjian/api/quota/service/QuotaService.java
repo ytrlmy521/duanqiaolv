@@ -138,6 +138,29 @@ public class QuotaService {
     }
 
     /**
+     * 为当前主体充值付费余额。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>读取并初始化配额账户</li>
+     *   <li>累加付费余额并落库</li>
+     *   <li>写入 topup 流水作为唯一入账入口</li>
+     * </ol>
+     *
+     * @param ownerType 主体类型
+     * @param ownerId 主体标识
+     * @param credits 充值次数
+     * @param orderId 订单 ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void topUp(String ownerType, String ownerId, int credits, String orderId) {
+        QuotaAccount quotaAccount = ensureAccount(ownerType, ownerId);
+        quotaAccount.setPaidBalance(quotaAccount.getPaidBalance() + credits);
+        quotaAccountMapper.updateByOwner(quotaAccount);
+        saveWalletTxn(ownerType, ownerId, "topup", credits, orderId);
+    }
+
+    /**
      * 读取当前主体已预留次数。
      *
      * <p>执行步骤：

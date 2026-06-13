@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.chuangjian.api.infra.AssessmentQueueClient;
 import com.chuangjian.api.infra.QuotaReservationStore;
+import com.chuangjian.api.infra.RateLimiter;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -51,6 +52,12 @@ public abstract class AbstractApiIT {
         @Primary
         VlmClient vlmClient(ObjectMapper objectMapper) {
             return new StubVlmClient(objectMapper);
+        }
+
+        @Bean
+        @Primary
+        RateLimiter rateLimiter() {
+            return new InMemoryRateLimiter();
         }
     }
 
@@ -105,6 +112,16 @@ public abstract class AbstractApiIT {
         @Override
         public List<Map<String, String>> pendingRecords() {
             return List.copyOf(records);
+        }
+    }
+
+    public static class InMemoryRateLimiter implements RateLimiter {
+        private final ConcurrentHashMap<String, Integer> counts = new ConcurrentHashMap<>();
+
+        @Override
+        public boolean tryAcquire(String key, int limit, int windowSeconds) {
+            int current = counts.merge(key, 1, Integer::sum);
+            return current <= limit;
         }
     }
 
