@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface AssessmentMapper extends BaseMapper<Assessment> {
@@ -32,4 +33,21 @@ public interface AssessmentMapper extends BaseMapper<Assessment> {
             limit 3
             """)
     List<Assessment> selectRecentByOwner(@Param("ownerType") String ownerType, @Param("ownerId") String ownerId);
+
+    @Select("""
+            select assessment_id, owner_type, owner_id, mode, state, label, report_version, report, created_at, completed_at
+            from assessment
+            where owner_type = #{ownerType} and owner_id = #{ownerId}
+            order by created_at desc, assessment_id desc
+            """)
+    List<Assessment> selectAllByOwner(@Param("ownerType") String ownerType, @Param("ownerId") String ownerId);
+
+    @Select("""
+            select a.assessment_id as assessment_id, count(i.image_id) as imgs
+            from assessment a
+            left join assessment_image i on i.assessment_id = a.assessment_id
+            where a.owner_type = #{ownerType} and a.owner_id = #{ownerId}
+            group by a.assessment_id
+            """)
+    List<Map<String, Object>> selectImageCountsByOwner(@Param("ownerType") String ownerType, @Param("ownerId") String ownerId);
 }

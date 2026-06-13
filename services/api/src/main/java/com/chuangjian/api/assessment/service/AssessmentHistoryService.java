@@ -5,7 +5,13 @@ import com.chuangjian.api.assessment.dto.AssessmentListPageVO;
 import com.chuangjian.api.assessment.dto.AssessmentStatsVO;
 import com.chuangjian.api.assessment.dto.AssessmentVO;
 import com.chuangjian.api.assessment.entity.Assessment;
+import com.chuangjian.api.assessment.entity.AssessmentArtifact;
+import com.chuangjian.api.assessment.entity.AssessmentImage;
+import com.chuangjian.api.assessment.mapper.AssessmentArtifactMapper;
+import com.chuangjian.api.assessment.mapper.AssessmentImageMapper;
 import com.chuangjian.api.assessment.mapper.AssessmentMapper;
+import com.chuangjian.api.assessment.mapper.ReportShareMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.chuangjian.api.common.AuthContext;
 import com.chuangjian.api.common.BusinessException;
 import com.chuangjian.api.common.ErrorCode;
@@ -34,17 +40,26 @@ public class AssessmentHistoryService {
     private static final Set<String> ALLOWED_TIERS = Set.of("卓越", "良好", "一般", "较差");
 
     private final AssessmentMapper assessmentMapper;
+    private final AssessmentImageMapper assessmentImageMapper;
+    private final AssessmentArtifactMapper assessmentArtifactMapper;
+    private final ReportShareMapper reportShareMapper;
     private final ReportSummaryExtractor summaryExtractor;
     private final AssessmentOwnership ownership;
     private final AssessmentService assessmentService;
 
     public AssessmentHistoryService(
             AssessmentMapper assessmentMapper,
+            AssessmentImageMapper assessmentImageMapper,
+            AssessmentArtifactMapper assessmentArtifactMapper,
+            ReportShareMapper reportShareMapper,
             ReportSummaryExtractor summaryExtractor,
             AssessmentOwnership ownership,
             AssessmentService assessmentService
     ) {
         this.assessmentMapper = assessmentMapper;
+        this.assessmentImageMapper = assessmentImageMapper;
+        this.assessmentArtifactMapper = assessmentArtifactMapper;
+        this.reportShareMapper = reportShareMapper;
         this.summaryExtractor = summaryExtractor;
         this.ownership = ownership;
         this.assessmentService = assessmentService;
@@ -212,5 +227,30 @@ public class AssessmentHistoryService {
         assessment.setLabel(label);
         assessmentMapper.updateById(assessment);
         return assessmentService.get(authContext, assessmentId);
+    }
+
+    /**
+     * 删除评测记录并联动隐私清理。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验记录归属于当前主体</li>
+     *   <li>删除关联图片、中间产物与分享凭证</li>
+     *   <li>删除评测主记录，确保删除后不可再访问</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(AuthContext authContext, String assessmentId) {
+        ownership.require(authContext, assessmentId);
+        assessmentImageMapper.delete(new LambdaQueryWrapper<AssessmentImage>()
+                .eq(AssessmentImage::getAssessmentId, assessmentId));
+        assessmentArtifactMapper.delete(new LambdaQueryWrapper<AssessmentArtifact>()
+                .eq(AssessmentArtifact::getAssessmentId, assessmentId));
+        reportShareMapper.deleteByAssessmentId(assessmentId);
+        assessmentMapper.deleteById(assessmentId);
+        log.info("删除评测并联动清理, assessmentId={}", assessmentId);
     }
 }

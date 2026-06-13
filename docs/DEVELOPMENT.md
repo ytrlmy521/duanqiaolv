@@ -31,7 +31,9 @@
 | **前端全屏** | `apps/miniapp/` | ✅ 24/24 Jest passed，10 屏覆盖 |
 | **评测引擎** | `services/api/` | ✅ 已提交（`953c174`） |
 | **计费/限流** | `services/api/` | ✅ 已提交并推送（`c761ad8`） |
-| **补全重算** | `services/api/` | 🟡 当前工作区已实现并通过本地测试，待提交 |
+| **补全重算** | `services/api/` | ✅ 已提交（`7ecb06a`） |
+| **历史管理/分享** | `services/api/` | 🟡 当前工作区已实现并通过本地全量测试，待提交 |
+| **外部依赖生产化** | `services/api/` | 📝 计划已写，待执行 |
 
 ## 技术栈锁定
 
@@ -48,11 +50,13 @@
 | 3 | 后端骨架轨（Java Spring Boot） | `2026-06-12-backend-skeleton-track.md` | 计划 1 ✓ |
 | 4 | 评测引擎轨（真实 VLM + CV + 三态报告） | `2026-06-13-assessment-engine-track.md` | 计划 2/3 ✓ |
 | 5 | 补全增量重算轨 | `2026-06-13-completion-recompute-track.md` | 计划 4 ✓ |
+| 5A | 历史管理 + 报告分享轨 | `2026-06-13-history-share-track.md` | 计划 5 ✓ |
 | 6 | 计费支付 + 防刷限流轨 | `2026-06-13-billing-rate-limiting-track.md` | 计划 3 ✓ |
+| 8 | 外部依赖落地轨 | `2026-06-13-external-deps-track.md` | 计划 5A 提交后 |
 | 7A | 前端基建 + 4 屏（Taro） | `2026-06-12-frontend-7a-intake-track.md` | 计划 1 ✓ |
 | 7B | 前端报告 + 6 屏（Taro） | `2026-06-12-frontend-7b-report-track.md` | 计划 7A ✓ |
 
-已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 6**。当前建议顺序：先提交计划 5，再进入 5A（历史与分享）。
+已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6**。当前建议顺序：先整理并提交 5A，再执行计划 8。
 
 ## 编码规范
 

@@ -359,6 +359,25 @@ public class AssessmentController {
     }
 
     /**
+     * 删除评测记录。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>提取当前主体</li>
+     *   <li>校验归属并联动清理关联数据</li>
+     *   <li>返回 204 表示删除成功</li>
+     * </ol>
+     *
+     * @param id 评测 ID
+     * @param request HTTP 请求
+     */
+    @DeleteMapping("/assessments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable("id") String id, HttpServletRequest request) {
+        assessmentHistoryService.delete(CurrentSubject.require(request), id);
+    }
+
+    /**
      * 生成报告分享凭证。
      *
      * <p>执行步骤：

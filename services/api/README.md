@@ -1,6 +1,6 @@
 # services/api
 
-窗鉴后端服务，当前已覆盖计划 3 / 4 / 6，并在当前工作区完成计划 5：鉴权、配额、assessment 状态机、异步 worker、真实评测引擎骨架（CV 质检/测量 + VLM 多轮评分 + 聚合器 + 三态报告）、补全增量重算、计费限流、Flyway 建表与基础测试。
+窗鉴后端服务，当前已覆盖计划 3 / 4 / 5 / 6，并在当前工作区完成计划 5A：鉴权、配额、assessment 状态机、异步 worker、真实评测引擎骨架（CV 质检/测量 + VLM 多轮评分 + 聚合器 + 三态报告）、补全增量重算、计费限流、历史列表/统计/重命名/报告分享/删除联动清理、Flyway 建表与基础测试。
 
 ## 运行
 
@@ -11,7 +11,7 @@
 
 ## 当前实现边界
 
-- 已实现：匿名登录、统一登录骨架、`/me`、`/quota`、创建评测、上传凭证、图片登记、提交测量、状态轮询、报告读取、`GET /assessments/{id}/missing-slots`、`POST /assessments/{id}/resubmit`、评测中间产物落库、`BLOCKED_RESHOOT/BLOCKED_AUTHENTICITY` 状态
+- 已实现：匿名登录、统一登录骨架、`/me`、`/quota`、创建评测、上传凭证、图片登记、提交测量、状态轮询、报告读取、`GET /assessments/{id}/missing-slots`、`POST /assessments/{id}/resubmit`、`GET /assessments`、`GET /assessments:stats`、`PATCH /assessments/{id}`、`POST /assessments/{id}/report:share`、`DELETE /assessments/{id}`、评测中间产物落库、`BLOCKED_RESHOOT/BLOCKED_AUTHENTICITY` 状态
 - 已实现的评测引擎：`CvClient` 调 `services/cv`、`VlmClient` 接代理 Gemini、Pass A/B/C/Challenger Prompt Pack、确定性聚合器、完整/局部/真实性存疑三态报告、证据驱动 `report_type`、增量快照冻结合并
 - 已实现计费闭环：`GET /products`、`POST /orders`、`POST /payments/callback/{channel}`、`GET /wallet/transactions`
 - 已实现防刷限流接缝：`PaymentClient` + `MockPaymentClient`、`RateLimiter` + `RedisRateLimiter`，测试层使用 `InMemoryRateLimiter`
@@ -19,7 +19,7 @@
 - 支付仍为 MVP：回调按 `purchase_order.status` 幂等入账，真实 WxPay v3 / Apple IAP 验签与退款留后续阶段
 - 限流阈值通过 `ratelimit.*` 配置：SMS 5/h、匿名 10/h、发起 10/h、并发 1、上传 60/h、单评测图 12
 - 生产实现仍按 PostgreSQL + Redis 设计；测试层因当前机器无 Docker，改为 `H2 + 内存队列/预留存储` 运行
-- 当前仍未纳入本轨：历史列表/统计/改名/删除与报告分享，需另排 5A
+- 当前仍未纳入本轨：外部依赖生产化（真实 OSS PostObject、VLM 重试、Redis Streams 消费组、Testcontainers Redis IT），见计划 8
 
 ## 测试
 

@@ -201,11 +201,13 @@ components:
           items: { $ref: "#/components/schemas/RecentAssessmentSummary" }
     UploadCredential:
       type: object
-      required: [object_key, upload_url, expires_at, max_size_bytes, allowed_content_types]
+      required: [object_key, host, oss_access_key_id, policy, signature, expires_at, max_size_bytes, allowed_content_types]
       properties:
-        object_key: { type: string }
-        upload_url: { type: string, format: uri }
-        sts: { type: object, additionalProperties: true }
+        object_key: { type: string, example: "as_1/overall_1.jpg" }
+        host: { type: string, format: uri, description: "OSS PostObject 直传端点（前端 POST 目标）", example: "https://my-bucket.oss-cn-shanghai.aliyuncs.com" }
+        oss_access_key_id: { type: string, description: "用于 PostObject 表单字段 OSSAccessKeyId" }
+        policy: { type: string, description: "Base64 编码的 OSS PostObject Policy JSON" }
+        signature: { type: string, description: "对 policy 做 HMAC-SHA1 后再 Base64 的签名" }
         expires_at: { type: string, format: date-time }
         max_size_bytes: { type: integer, example: 10485760 }
         allowed_content_types:
@@ -874,7 +876,10 @@ paths:
               schema: { $ref: "#/components/schemas/UploadCredential" }
               example:
                 object_key: "as_1/overall_1.jpg"
-                upload_url: "https://oss.example.com/put?sig=..."
+                host: "https://my-bucket.oss-cn-shanghai.aliyuncs.com"
+                oss_access_key_id: "LTAI5tXXXXXXXX"
+                policy: "eyJleHBpcmF0aW9uIjoiMjAyNi0wNi0xM1QxMjowMDowMC4wMDBaIn0="
+                signature: "Abc123XxYyZz=="
                 expires_at: "2026-06-10T00:10:00Z"
                 max_size_bytes: 10485760
                 allowed_content_types: ["image/jpeg", "image/png", "image/heic"]

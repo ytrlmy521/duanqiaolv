@@ -56,10 +56,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 7A. 前端基建轨 | `docs/superpowers/plans/2026-06-12-frontend-7a-intake-track.md` | ✅ 完成（24/24 Jest） |
 | 7B. 前端报告轨 | `docs/superpowers/plans/2026-06-12-frontend-7b-report-track.md` | ✅ 完成（含三态报告） |
 | 4. 评测引擎轨 | `docs/superpowers/plans/2026-06-13-assessment-engine-track.md` | ✅ 完成并提交（`953c174`） |
-| 5. 补全增量重算轨 | `docs/superpowers/plans/2026-06-13-completion-recompute-track.md` | 🟡 当前工作区已实现并通过本地测试，待提交 |
+| 5. 补全增量重算轨 | `docs/superpowers/plans/2026-06-13-completion-recompute-track.md` | ✅ 已提交（`7ecb06a`，28 tests） |
 | 6. 计费支付+防刷轨 | `docs/superpowers/plans/2026-06-13-billing-rate-limiting-track.md` | ✅ 已提交并推送（`c761ad8`） |
+| 5A. 历史管理+分享轨 | `docs/superpowers/plans/2026-06-13-history-share-track.md` | 🟡 当前工作区已实现并通过本地全量测试，待提交 |
+| 8. 外部依赖落地轨 | `docs/superpowers/plans/2026-06-13-external-deps-track.md` | 📝 计划已写，待执行 |
 
-**下一步：** 提交计划 5 当前工作区变更；历史列表/统计/分享另排 5A。
+**下一步：** 先整理并提交计划 5A 当前工作区变更；计划 8 随后执行。
 
 ## 命令（各子项目）
 

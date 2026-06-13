@@ -6,7 +6,6 @@ import lombok.Data;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Map;
 
 @Data
 @Builder
@@ -15,11 +14,21 @@ public class UploadCredentialVO {
     @JsonProperty("object_key")
     private String objectKey;
 
-    @JsonProperty("upload_url")
-    private String uploadUrl;
+    /** OSS PostObject 直传端点，例如 https://bucket.oss-cn-shanghai.aliyuncs.com */
+    @JsonProperty("host")
+    private String host;
 
-    @JsonProperty("sts")
-    private Map<String, Object> sts;
+    /** 表单字段 OSSAccessKeyId：签名用的 RAM 用户 AK */
+    @JsonProperty("oss_access_key_id")
+    private String ossAccessKeyId;
+
+    /** 表单字段 policy：Base64(Policy JSON) */
+    @JsonProperty("policy")
+    private String policy;
+
+    /** 表单字段 Signature：Base64(HMAC-SHA1(policy)) */
+    @JsonProperty("signature")
+    private String signature;
 
     @JsonProperty("expires_at")
     private OffsetDateTime expiresAt;
