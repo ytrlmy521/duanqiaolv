@@ -3,6 +3,7 @@ package com.chuangjian.api.assessment.controller;
 import com.chuangjian.api.assessment.dto.AssessmentListPageVO;
 import com.chuangjian.api.assessment.dto.AssessmentStatsVO;
 import com.chuangjian.api.assessment.dto.AssessmentResubmitVO;
+import com.chuangjian.api.assessment.dto.RenameAssessmentRequest;
 import com.chuangjian.api.assessment.dto.AssessmentStatusVO;
 import com.chuangjian.api.assessment.dto.AssessmentVO;
 import com.chuangjian.api.assessment.dto.CreateAssessmentRequest;
@@ -324,5 +325,28 @@ public class AssessmentController {
     @GetMapping("/assessments:stats")
     public AssessmentStatsVO stats(HttpServletRequest request) {
         return assessmentHistoryService.stats(CurrentSubject.require(request));
+    }
+
+    /**
+     * 重命名评测记录。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>提取当前主体</li>
+     *   <li>校验请求体并更新名称</li>
+     *   <li>返回更新后的评测详情</li>
+     * </ol>
+     *
+     * @param id 评测 ID
+     * @param renameRequest 重命名请求
+     * @param request HTTP 请求
+     * @return 评测详情
+     */
+    @PatchMapping("/assessments/{id}")
+    public AssessmentVO rename(
+            @PathVariable("id") String id,
+            @Valid @RequestBody RenameAssessmentRequest renameRequest,
+            HttpServletRequest request) {
+        return assessmentHistoryService.rename(CurrentSubject.require(request), id, renameRequest.getLabel());
     }
 }

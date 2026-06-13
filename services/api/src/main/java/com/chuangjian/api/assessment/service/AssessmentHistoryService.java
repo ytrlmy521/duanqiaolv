@@ -3,6 +3,7 @@ package com.chuangjian.api.assessment.service;
 import com.chuangjian.api.assessment.dto.AssessmentListItemVO;
 import com.chuangjian.api.assessment.dto.AssessmentListPageVO;
 import com.chuangjian.api.assessment.dto.AssessmentStatsVO;
+import com.chuangjian.api.assessment.dto.AssessmentVO;
 import com.chuangjian.api.assessment.entity.Assessment;
 import com.chuangjian.api.assessment.mapper.AssessmentMapper;
 import com.chuangjian.api.common.AuthContext;
@@ -10,6 +11,7 @@ import com.chuangjian.api.common.BusinessException;
 import com.chuangjian.api.common.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -33,13 +35,19 @@ public class AssessmentHistoryService {
 
     private final AssessmentMapper assessmentMapper;
     private final ReportSummaryExtractor summaryExtractor;
+    private final AssessmentOwnership ownership;
+    private final AssessmentService assessmentService;
 
     public AssessmentHistoryService(
             AssessmentMapper assessmentMapper,
-            ReportSummaryExtractor summaryExtractor
+            ReportSummaryExtractor summaryExtractor,
+            AssessmentOwnership ownership,
+            AssessmentService assessmentService
     ) {
         this.assessmentMapper = assessmentMapper;
         this.summaryExtractor = summaryExtractor;
+        this.ownership = ownership;
+        this.assessmentService = assessmentService;
     }
 
     /**
@@ -181,5 +189,28 @@ public class AssessmentHistoryService {
         }
         Integer avgScore = scoreCount == 0 ? null : Math.round((float) scoreSum / scoreCount);
         return new AssessmentStatsVO(total, avgScore, pendingReshoot);
+    }
+
+    /**
+     * 重命名评测记录。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>校验记录归属于当前主体</li>
+     *   <li>更新展示名称并落库</li>
+     *   <li>复用详情查询返回最新评测视图</li>
+     * </ol>
+     *
+     * @param authContext 当前主体
+     * @param assessmentId 评测 ID
+     * @param label 新名称
+     * @return 评测详情
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public AssessmentVO rename(AuthContext authContext, String assessmentId, String label) {
+        Assessment assessment = ownership.require(authContext, assessmentId);
+        assessment.setLabel(label);
+        assessmentMapper.updateById(assessment);
+        return assessmentService.get(authContext, assessmentId);
     }
 }

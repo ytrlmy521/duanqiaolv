@@ -186,4 +186,36 @@ class AssessmentHistoryIT extends AbstractApiIT {
         assertThat(body.get("avg_score")).isNull();
         assertThat(body.get("pending_reshoot")).isEqualTo(2);
     }
+
+    @Test
+    void renameUpdatesLabel() {
+        http.getRestTemplate().setRequestFactory(
+                new org.springframework.http.client.HttpComponentsClientHttpRequestFactory());
+        String id = createAssessment("旧名");
+
+        ResponseEntity<Map> response = http.exchange("/assessments/" + id, HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("label", "新名"), headers), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().get("label")).isEqualTo("新名");
+
+        Map<?, ?> reloaded = http.exchange("/assessments/" + id, HttpMethod.GET,
+                new HttpEntity<>(headers), Map.class).getBody();
+        assertThat(reloaded.get("label")).isEqualTo("新名");
+    }
+
+    @Test
+    void renameForeignAssessmentIsForbidden() {
+        http.getRestTemplate().setRequestFactory(
+                new org.springframework.http.client.HttpComponentsClientHttpRequestFactory());
+        String id = createAssessment("我的窗");
+
+        Map<?, ?> other = http.postForEntity("/auth/anonymous", null, Map.class).getBody();
+        HttpHeaders otherHeaders = new HttpHeaders();
+        otherHeaders.setBearerAuth(String.valueOf(other.get("access_token")));
+
+        ResponseEntity<Map> response = http.exchange("/assessments/" + id, HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("label", "篡改"), otherHeaders), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 }
