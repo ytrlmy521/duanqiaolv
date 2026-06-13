@@ -11,7 +11,9 @@ import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
 import com.chuangjian.api.assessment.dto.RegisterImageRequest;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.assessment.entity.Assessment;
+import com.chuangjian.api.assessment.entity.AssessmentArtifact;
 import com.chuangjian.api.assessment.entity.AssessmentImage;
+import com.chuangjian.api.assessment.mapper.AssessmentArtifactMapper;
 import com.chuangjian.api.assessment.mapper.AssessmentImageMapper;
 import com.chuangjian.api.assessment.mapper.AssessmentMapper;
 import com.chuangjian.api.common.AuthContext;
@@ -40,9 +42,11 @@ public class AssessmentService {
     private static final List<String> REQUIRED_SLOTS = List.of("OVERALL", "CORNER", "HARDWARE", "SECTION", "DRAINAGE", "SEAL");
     private static final Set<String> MIN_FULL_EVIDENCE = Set.of("OVERALL", "CORNER", "HARDWARE");
     private static final Set<String> ACTIVE_STAGES = Set.of("QUEUED", "QUALITY_GATE", "MEASURING", "AGGREGATING");
+    private static final String STATUS_DIMENSIONS = "status_dimensions";
 
     private final AssessmentMapper assessmentMapper;
     private final AssessmentImageMapper assessmentImageMapper;
+    private final AssessmentArtifactMapper assessmentArtifactMapper;
     private final OssStsService ossStsService;
     private final AssessmentQueueClient assessmentQueueClient;
     private final QuotaService quotaService;
@@ -51,6 +55,7 @@ public class AssessmentService {
     public AssessmentService(
             AssessmentMapper assessmentMapper,
             AssessmentImageMapper assessmentImageMapper,
+            AssessmentArtifactMapper assessmentArtifactMapper,
             OssStsService ossStsService,
             AssessmentQueueClient assessmentQueueClient,
             QuotaService quotaService,
@@ -58,6 +63,7 @@ public class AssessmentService {
     ) {
         this.assessmentMapper = assessmentMapper;
         this.assessmentImageMapper = assessmentImageMapper;
+        this.assessmentArtifactMapper = assessmentArtifactMapper;
         this.ossStsService = ossStsService;
         this.assessmentQueueClient = assessmentQueueClient;
         this.quotaService = quotaService;
@@ -375,6 +381,18 @@ public class AssessmentService {
         assessmentMapper.updateById(assessment);
     }
 
+    public Assessment loadForWorker(String assessmentId) {
+        Assessment assessment = assessmentMapper.selectById(assessmentId);
+        if (assessment == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        return assessment;
+    }
+
+    public List<AssessmentImage> loadImages(String assessmentId) {
+        return assessmentImageMapper.selectByAssessmentId(assessmentId);
+    }
+
     /**
      * 查询评测模式。
      *
@@ -410,14 +428,60 @@ public class AssessmentService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void complete(String assessmentId, String report, String ownerType, String ownerId) {
+        finish(assessmentId, "COMPLETED", report, ownerType, ownerId, true);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void blockAuthenticity(String assessmentId, String report, String ownerType, String ownerId) {
+        finish(assessmentId, "BLOCKED_AUTHENTICITY", report, ownerType, ownerId, true);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void blockReshoot(String assessmentId, String ownerType, String ownerId) {
+        finish(assessmentId, "BLOCKED_RESHOOT", null, ownerType, ownerId, false);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void saveArtifacts(String assessmentId, List<Map<String, Object>> artifacts, int reportVersion) {
+        for (Map<String, Object> artifact : artifacts) {
+            AssessmentArtifact entity = new AssessmentArtifact();
+            entity.setArtifactId(IdGenerator.next("art_"));
+            entity.setAssessmentId(assessmentId);
+            entity.setArtifactType(String.valueOf(artifact.get("artifact_type")));
+            entity.setArtifactKey(String.valueOf(artifact.get("artifact_key")));
+            entity.setPayload(writeJson(artifact.get("payload")));
+            entity.setReportVersion(reportVersion);
+            entity.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+            assessmentArtifactMapper.insert(entity);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void updateImageAnalysis(Map<String, String> qualityStatusByImageId, Map<String, Object> measurementsByImageId) {
+        for (Map.Entry<String, String> entry : qualityStatusByImageId.entrySet()) {
+            AssessmentImage image = assessmentImageMapper.selectById(entry.getKey());
+            if (image == null) {
+                continue;
+            }
+            image.setQualityStatus(entry.getValue());
+            if (measurementsByImageId.containsKey(entry.getKey())) {
+                image.setMeasurements(writeJson(measurementsByImageId.get(entry.getKey())));
+            }
+            assessmentImageMapper.updateById(image);
+        }
+    }
+
+    private void finish(String assessmentId, String state, String report, String ownerType, String ownerId, boolean confirmQuota) {
         Assessment assessment = assessmentMapper.selectById(assessmentId);
-        assessment.setState("COMPLETED");
+        assessment.setState(state);
         assessment.setReport(report);
         assessment.setReportVersion(assessment.getReportVersion() + 1);
         assessment.setCompletedAt(OffsetDateTime.now(ZoneOffset.UTC));
         assessmentMapper.updateById(assessment);
-        if (quotaService.reservedCount(ownerType, ownerId) > 0) {
+        if (confirmQuota && quotaService.reservedCount(ownerType, ownerId) > 0) {
             quotaService.confirm(ownerType, ownerId, assessmentId);
+        } else if (!confirmQuota && quotaService.reservedCount(ownerType, ownerId) > 0) {
+            quotaService.release(ownerType, ownerId, assessmentId);
         }
     }
 
@@ -528,13 +592,15 @@ public class AssessmentService {
             case "QUALITY_GATE" -> 30;
             case "MEASURING" -> 60;
             case "AGGREGATING" -> 85;
+            case "BLOCKED_RESHOOT", "BLOCKED_AUTHENTICITY" -> 100;
             case "COMPLETED" -> 100;
             case "FAILED" -> 100;
             default -> 0;
         };
         String quotaReservation = switch (assessment.getState()) {
             case "COMPLETED" -> "confirmed";
-            case "FAILED" -> "released";
+            case "BLOCKED_AUTHENTICITY" -> "confirmed";
+            case "BLOCKED_RESHOOT", "FAILED" -> "released";
             default -> ACTIVE_STAGES.contains(assessment.getState()) ? "reserved" : null;
         };
         return AssessmentStatusVO.builder()
@@ -544,11 +610,37 @@ public class AssessmentService {
                 .progress(progress)
                 .etaSeconds(progress >= 100 ? 0 : 12)
                 .nextPollMs(progress >= 100 ? null : 1500)
-                .dimensions(List.of())
+                .dimensions(readStatusDimensions(assessment.getAssessmentId()))
                 .quotaReservation(quotaReservation)
-                .resultReady("COMPLETED".equals(assessment.getState()))
-                .failureReason("FAILED".equals(assessment.getState()) ? "处理失败" : null)
-                .retryable("FAILED".equals(assessment.getState()))
+                .resultReady(Set.of("COMPLETED", "BLOCKED_AUTHENTICITY").contains(assessment.getState()))
+                .failureReason(switch (assessment.getState()) {
+                    case "FAILED" -> "处理失败";
+                    case "BLOCKED_RESHOOT" -> "照片质量不达标";
+                    case "BLOCKED_AUTHENTICITY" -> "真实性存疑";
+                    default -> null;
+                })
+                .retryable(Set.of("FAILED", "BLOCKED_RESHOOT").contains(assessment.getState()))
                 .build();
+    }
+
+    private List<Map<String, String>> readStatusDimensions(String assessmentId) {
+        AssessmentArtifact artifact = assessmentArtifactMapper.selectLatestByType(assessmentId, STATUS_DIMENSIONS);
+        if (artifact == null) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(artifact.getPayload(), List.class);
+        } catch (JsonProcessingException exception) {
+            log.warn("状态维度反序列化失败, assessmentId={}", assessmentId, exception);
+            return List.of();
+        }
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("JSON 序列化失败", exception);
+        }
     }
 }

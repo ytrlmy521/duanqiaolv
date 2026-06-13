@@ -17,3 +17,9 @@ spring:
 app:
   worker:
     enabled: false
+cv:
+  base-url: http://localhost:8000
+vlm:
+  api-key: test-key
+engine:
+  self-consistency-runs: 3

@@ -27,5 +27,7 @@ public class AssessmentImage {
 
     private Boolean selectedForMeasurement;
 
+    private String measurements;
+
     private OffsetDateTime createdAt;
 }

@@ -25,3 +25,15 @@ app:
   upload-max-size-bytes: 10485760
   worker:
     enabled: true
+cv:
+  base-url: ${CV_BASE_URL:http://cv:8000}
+vlm:
+  base-url: ${VLM_BASE_URL:https://openrouter.ai/api/v1}
+  api-key: ${VLM_API_KEY:}
+  model: ${VLM_MODEL:gemini-2.5-flash}
+  path: ${VLM_PATH:/chat/completions}
+engine:
+  self-consistency-runs: ${ENGINE_SELF_CONSISTENCY_RUNS:3}
+  high-score-challenge-threshold: ${ENGINE_HIGH_SCORE_CHALLENGE_THRESHOLD:80}
+  low-confidence-variance: ${ENGINE_LOW_CONFIDENCE_VARIANCE:80}
+  medium-confidence-variance: ${ENGINE_MEDIUM_CONFIDENCE_VARIANCE:25}

@@ -12,7 +12,7 @@ import java.util.List;
 public interface AssessmentImageMapper extends BaseMapper<AssessmentImage> {
 
     @Select("""
-            select image_id, assessment_id, slot, object_key, upload_status, quality_status, detect_slot_status, selected_for_measurement, created_at
+            select image_id, assessment_id, slot, object_key, upload_status, quality_status, detect_slot_status, selected_for_measurement, measurements, created_at
             from assessment_image
             where assessment_id = #{assessmentId}
             order by created_at asc

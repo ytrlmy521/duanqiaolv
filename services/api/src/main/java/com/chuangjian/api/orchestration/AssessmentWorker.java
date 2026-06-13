@@ -1,6 +1,9 @@
 package com.chuangjian.api.orchestration;
 
 import com.chuangjian.api.assessment.service.AssessmentService;
+import com.chuangjian.api.engine.AssessmentEngine;
+import com.chuangjian.api.engine.EngineInput;
+import com.chuangjian.api.engine.EngineOutcome;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -11,11 +14,11 @@ import java.util.Map;
 public class AssessmentWorker {
 
     private final AssessmentService assessmentService;
-    private final MockAssessmentEngine mockAssessmentEngine;
+    private final AssessmentEngine assessmentEngine;
 
-    public AssessmentWorker(AssessmentService assessmentService, MockAssessmentEngine mockAssessmentEngine) {
+    public AssessmentWorker(AssessmentService assessmentService, AssessmentEngine assessmentEngine) {
         this.assessmentService = assessmentService;
-        this.mockAssessmentEngine = mockAssessmentEngine;
+        this.assessmentEngine = assessmentEngine;
     }
 
     /**
@@ -37,10 +40,22 @@ public class AssessmentWorker {
         String ownerId = payload.get("owner_id");
         try {
             assessmentService.advanceState(assessmentId, "QUALITY_GATE");
+            EngineInput input = new EngineInput(
+                    assessmentService.loadForWorker(assessmentId),
+                    assessmentService.loadImages(assessmentId));
             assessmentService.advanceState(assessmentId, "MEASURING");
             assessmentService.advanceState(assessmentId, "AGGREGATING");
-            String report = mockAssessmentEngine.buildMockReport(assessmentService.modeOf(assessmentId));
-            assessmentService.complete(assessmentId, report, ownerType, ownerId);
+            EngineOutcome outcome = assessmentEngine.evaluate(input);
+            int nextReportVersion = assessmentService.loadForWorker(assessmentId).getReportVersion() + 1;
+            assessmentService.updateImageAnalysis(outcome.qualityStatusByImageId(), outcome.measurementsByImageId());
+            assessmentService.saveArtifacts(assessmentId, outcome.artifacts(), nextReportVersion);
+            switch (outcome.finalState()) {
+                case "COMPLETED" -> assessmentService.complete(assessmentId, outcome.reportJson(), ownerType, ownerId);
+                case "BLOCKED_AUTHENTICITY" ->
+                        assessmentService.blockAuthenticity(assessmentId, outcome.reportJson(), ownerType, ownerId);
+                case "BLOCKED_RESHOOT" -> assessmentService.blockReshoot(assessmentId, ownerType, ownerId);
+                default -> throw new IllegalStateException("unknown engine final state: " + outcome.finalState());
+            }
             log.info("评测完成, assessmentId={}", assessmentId);
         } catch (Exception exception) {
             log.error("评测失败, assessmentId={}", assessmentId, exception);
