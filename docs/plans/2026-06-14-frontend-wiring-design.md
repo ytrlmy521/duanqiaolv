@@ -54,11 +54,11 @@ interface OverlayState {
 新增 `src/components/OverlayHost/index.tsx` 作为根级统一渲染器:
 
 - 读取 `overlayStore.stack` 的最顶层 entry。
-- 使用 `overlayRegistry` 做 `kind -> Component` 映射。
-- 默认注入 `onClose = overlay.close`, 业务 props 可覆盖。
-- `dismissible === false` 时禁止遮罩关闭, 用于强制升级等状态。
+- 使用 `overlayRegistry` 做 `kind -> adapter` 映射。registry 不是裸组件表, 而是一层薄适配器, 把各组件已有的关闭语义 props 映射到 `overlay.close`。例如 `LoginSheet.onGuest -> close`, `RateLimited.onOk -> close`, `DeleteConfirm.onCancel -> close`。
+- `OverlayHost` 不额外套通用 backdrop。现有 edge 组件分为 Sheet 形态和 StateScreen/全屏态, 都已经自带 scrim 或完整全屏外壳; 再加一层 backdrop 会导致 Sheet 双层变暗, 全屏态遮罩也无法点击。
+- `dismissible === false` 交给 registry adapter 控制关闭按钮或不传关闭回调, 用于强制升级等状态。
 
-`app.tsx` 引入 `<OverlayHost />`, 保持页面树不变, 只在根层增加弹窗宿主。
+`app.tsx` 引入 `<OverlayHost />`, 必须保留现有 `Taro.useLaunch` 启动引导逻辑, 只在 return 里增加 `{children}<OverlayHost />`。启动引导负责匿名设备态和配额初始化, 不能被示例片段覆盖。
 
 ## 5. 全局错误码映射
 
@@ -89,15 +89,18 @@ interface OverlayState {
 uploadOne(assessmentId, localPath, slot?)
   -> assessmentApi.uploadCredential()
   -> uploadToOss(credential, localPath)
-  -> imageApi.qualityCheck(objectKey)
   -> uploadApi.detectSlot(objectKey)    // 仅 slot 未知时需要
   -> LowConfAngle                       // 仅低置信图位需要用户确认
   -> assessmentApi.registerImage(assessmentId, objectKey, slot)
+  -> imageApi.qualityCheck(imageId)
+  -> read { passed, hint, failed_checks }
   -> assessmentStore.addSlot(slot)
-  -> return { slot, objectKey, imageId }
+  -> return { slot, objectKey, imageId, quality }
 ```
 
-拍摄入口已知 slot, 跳过 `detectSlot`。上传入口 slot 未知, 先检测图位; 低置信时打开 `LowConfAngle`, 用户确认后继续登记。`quality-check` 端点当前未封装, 需要在 `api/services.ts` 新增 `imageApi.qualityCheck`。
+拍摄入口已知 slot, 跳过 `detectSlot`。上传入口 slot 未知, 先检测图位; 低置信时打开 `LowConfAngle`, 用户确认后继续登记。`quality-check` 端点当前未封装, 需要在 `api/services.ts` 新增 `imageApi.qualityCheck(imageId)` 并调用契约路径 `POST /images/{id}/quality-check`。
+
+`/images/{id}/quality-check` 是 L1 即时质检, 返回 200 + `passed:boolean`。它不是提交时的 422 错误, 不应由 `http.ts` 抛出 `QUALITY_REJECTED`, 也不应打开 `QualityReject` 全屏弹层。拍摄页读取 `passed:false` 时, 只把 `hint` 喂给页面现有的非阻塞提示; 快门保持可用。`QualityReject` 全屏暗态只用于 `/submit` 返回的 L2 `422 QUALITY_REJECTED`。
 
 同一槽位重复取图时, MVP 直接以最新图片覆盖展示状态, 不打开 `MultiPickBest`。
 
@@ -109,10 +112,10 @@ uploadOne(assessmentId, localPath, slot?)
 | 首页 | 相册上传 | `assessmentApi.create("partial")` | `navigateTo(/pages/upload/index)` |
 | 首页 | 全部记录 | 读取历史 | `navigateTo(/pages/history/index)` |
 | collect | 槽位拍摄 | `navigateTo(capture?slot=...)` | 逐槽位拍摄 |
-| collect | 槽位上传 | `chooseImage` + `imagePipeline.uploadOne` | 低置信弹 `LowConfAngle`, 成功点亮 slot |
-| collect | 提交测量 | `assessmentApi.submit` | `navigateTo(measuring?id=...)` |
-| capture | 快门 | `takePhoto` + `imagePipeline.uploadOne(knownSlot)` | 成功缩略图 + 点亮 slot |
-| capture | 相册 | `chooseImage` + `imagePipeline.uploadOne(knownSlot)` | 留在本页继续 |
+| collect | 槽位上传 | `chooseImage` + `imagePipeline.uploadOne` | 低置信弹 `LowConfAngle`, L1 失败只显示非阻塞 hint |
+| collect | 提交测量 | `assessmentApi.submit` | 成功 `navigateTo(measuring?id=...)`; L2 `QUALITY_REJECTED` 打开 `QualityReject` |
+| capture | 快门 | `takePhoto` + `imagePipeline.uploadOne(knownSlot)` | 成功缩略图 + 点亮 slot; L1 失败只更新页面 hint |
+| capture | 相册 | `chooseImage` + `imagePipeline.uploadOne(knownSlot)` | 留在本页继续; L1 失败只更新页面 hint |
 | capture | 关闭 | `navigateBack` | 回 collect |
 | capture | 翻转 | camera adapter 切换前/后置 | 留在本页 |
 | measuring | 轮询 ready | `useAssessmentPolling` | `redirectTo(report?id=...)` |
@@ -145,9 +148,9 @@ uploadOne(assessmentId, localPath, slot?)
 全部用 Jest + 现有 Taro mock, 不依赖真后端。
 
 1. `overlayStore` 单测: `open` / `close` / `closeAll` / 栈叠层。
-2. `OverlayHost` 单测: 按 kind 渲染组件, 注入默认 `onClose`。
+2. `OverlayHost` 单测: 按 kind 渲染 registry adapter, 验证组件关闭语义 props 会调用 `overlay.close`。
 3. `http.ts` 单测: mock `Taro.request`, 覆盖自动弹窗与手动 throw 的错误码分流。
-4. `imagePipeline` 单测: 覆盖成功上传、OSS 失败、质检失败、低置信确认、slot 已知跳过检测。
+4. `imagePipeline` 单测: 覆盖成功上传、OSS 失败、register 后调用 `qualityCheck(imageId)`、L1 `passed:false` 返回 hint、低置信确认、slot 已知跳过检测。
 5. 页面接线单测: capture / collect / history / report / reshoot 的关键点击与跳转。
 
 验证命令:
@@ -164,3 +167,4 @@ npm run build:weapp
 - 真实支付资金链路延后, 本阶段只接前端调用和弹窗流。
 - `TOKEN_EXPIRED` 的静默 refresh 以现有 auth 能力为准; 若后端 refresh 契约未落地, 前端先降级为登录弹窗。
 - OSS、相机、支付均通过现有 adapter 接口接线, 不在页面内直接调用平台 API。
+- 当前前端 `UploadCredential` 是 `upload_url/object_key` 简化类型, 能覆盖 Prism mock; 真实 OSS 的 host/policy/signature 等字段属于外部依赖落地范围。

@@ -17,8 +17,8 @@
 - `apps/miniapp/src/store/__tests__/overlayStore.test.ts` - overlay stack tests.
 - `apps/miniapp/src/components/OverlayHost/index.tsx` - root overlay renderer.
 - `apps/miniapp/src/components/OverlayHost/__tests__/OverlayHost.test.tsx` - host rendering tests.
-- `apps/miniapp/src/components/overlayRegistry.tsx` - shared `kind -> component` registry reused by `OverlayHost` and `dev-catalog`.
-- `apps/miniapp/src/services/imagePipeline.ts` - upload/quality/detect/register pipeline.
+- `apps/miniapp/src/components/overlayRegistry.tsx` - shared `kind -> adapter` registry used by `OverlayHost`; adapters map each edge component's real close props to `overlay.close`.
+- `apps/miniapp/src/services/imagePipeline.ts` - upload/detect/register/quality pipeline.
 - `apps/miniapp/src/services/__tests__/imagePipeline.test.ts` - pipeline tests.
 
 **Modify:**
@@ -31,7 +31,6 @@
 - `apps/miniapp/src/pages/history/index.tsx` - add card more button, rename/delete overlays.
 - `apps/miniapp/src/pages/report/index.tsx` - wire share and report-context errors.
 - `apps/miniapp/src/pages/reshoot/index.tsx` - wire reshoot queue and resubmit.
-- `apps/miniapp/src/pages/dev-catalog/index.tsx` - import shared overlay registry instead of local-only factories.
 - Existing page tests under `apps/miniapp/src/pages/**/__tests__/*.test.tsx`.
 
 ---
@@ -161,7 +160,6 @@ git commit -m "feat(miniapp): add overlay stack store"
 - Create: `apps/miniapp/src/components/OverlayHost/index.tsx`
 - Create: `apps/miniapp/src/components/OverlayHost/__tests__/OverlayHost.test.tsx`
 - Modify: `apps/miniapp/src/app.tsx`
-- Modify: `apps/miniapp/src/pages/dev-catalog/index.tsx`
 
 - [ ] **Step 1: Write the failing host test**
 
@@ -179,7 +177,7 @@ describe("OverlayHost", () => {
     useOverlayStore.getState().open("Disclaimer");
     render(<OverlayHost />);
     expect(screen.getByText("免责声明")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("overlay-backdrop"));
+    fireEvent.click(screen.getByText("我已了解，开始检测"));
     expect(useOverlayStore.getState().stack).toHaveLength(0);
   });
 });
@@ -191,7 +189,7 @@ Run: `cd apps/miniapp && npm test -- OverlayHost.test.tsx`
 
 Expected: FAIL because `OverlayHost` does not exist.
 
-- [ ] **Step 3: Create `overlayRegistry.tsx`**
+- [ ] **Step 3: Create `overlayRegistry.tsx` with close-prop adapters**
 
 ```tsx
 import type { ComponentType } from "react";
@@ -227,42 +225,47 @@ import {
   UploadFail
 } from "@/components/edge";
 
-export const overlayRegistry: Record<OverlayKind, ComponentType<Record<string, unknown>>> = {
-  AnalysisFail,
-  AuthFail,
-  DataMigration,
-  DeleteConfirm,
-  DeletePrivacy,
-  Disclaimer,
-  EvidenceLoadFail,
-  GuestLimits,
-  ImgSlotAction,
-  L2HardReject,
-  LoginSheet,
-  LowConfAngle,
-  MultiWindowWarn,
-  NewVersionAlert,
-  PaymentResult,
-  PurchasePackage,
-  QualityReject,
-  Queued,
-  QuotaExhausted,
-  RateLimited,
-  RenameRecord,
-  ReshootList,
-  ServiceDown,
-  ShareSheet,
-  StateResume,
-  Timeout,
-  UnassessableReport,
-  UploadFail
+type OverlayAdapterProps = Record<string, unknown> & {
+  close: () => void;
+};
+
+export const overlayRegistry: Record<OverlayKind, ComponentType<OverlayAdapterProps>> = {
+  AnalysisFail: ({ close, ...props }) => <AnalysisFail onRetry={close} {...props} />,
+  AuthFail: ({ close, ...props }) => <AuthFail onRemove={close} {...props} />,
+  DataMigration: ({ close, ...props }) => <DataMigration onDiscard={close} {...props} />,
+  DeleteConfirm: ({ close, ...props }) => <DeleteConfirm onCancel={close} {...props} />,
+  DeletePrivacy: ({ close, ...props }) => <DeletePrivacy onBack={close} {...props} />,
+  Disclaimer: ({ close, ...props }) => <Disclaimer onAgree={close} {...props} />,
+  EvidenceLoadFail: ({ close, ...props }) => <EvidenceLoadFail onReload={close} {...props} />,
+  GuestLimits: ({ close, ...props }) => <GuestLimits onContinue={close} {...props} />,
+  ImgSlotAction: ({ close, ...props }) => <ImgSlotAction onCancel={close} {...props} />,
+  L2HardReject: ({ close, ...props }) => <L2HardReject onCancel={close} {...props} />,
+  LoginSheet: ({ close, ...props }) => <LoginSheet onGuest={close} {...props} />,
+  LowConfAngle: ({ close, ...props }) => <LowConfAngle onRemove={close} {...props} />,
+  MultiWindowWarn: ({ close: _close }) => <MultiWindowWarn />,
+  NewVersionAlert: ({ close, ...props }) => <NewVersionAlert onKeepOld={close} {...props} />,
+  PaymentResult: ({ close, ...props }) => <PaymentResult onHome={close} {...props} />,
+  PurchasePackage: ({ close: _close, ...props }) => <PurchasePackage {...props} />,
+  QualityReject: ({ close, ...props }) => <QualityReject onRetry={close} {...props} />,
+  Queued: ({ close, ...props }) => <Queued onLeave={close} {...props} />,
+  QuotaExhausted: ({ close, ...props }) => <QuotaExhausted onWait={close} {...props} />,
+  RateLimited: ({ close, ...props }) => <RateLimited onOk={close} {...props} />,
+  RenameRecord: ({ close, ...props }) => <RenameRecord onCancel={close} {...props} />,
+  ReshootList: ({ close, ...props }) => <ReshootList onReshootAll={close} {...props} />,
+  ServiceDown: ({ close, ...props }) => <ServiceDown onRetryLater={close} {...props} />,
+  ShareSheet: ({ close, ...props }) => <ShareSheet onCancel={close} {...props} />,
+  StateResume: ({ close, ...props }) => <StateResume onLeave={close} {...props} />,
+  Timeout: ({ close, ...props }) => <Timeout onRetry={close} {...props} />,
+  UnassessableReport: ({ close, ...props }) => <UnassessableReport onRecheck={close} {...props} />,
+  UploadFail: ({ close, ...props }) => <UploadFail onSkipAll={close} {...props} />
 };
 ```
 
-- [ ] **Step 4: Create `OverlayHost`**
+This registry must stay aligned with the actual props in `apps/miniapp/src/components/edge/*.tsx`. Components without an explicit cancel/close control, such as `PurchasePackage`, keep their existing business callback surface and are closed by the parent flow after success or by replacing the stack.
+
+- [ ] **Step 4: Create `OverlayHost` without an extra backdrop**
 
 ```tsx
-import { View } from "@tarojs/components";
 import { overlayRegistry } from "@/components/overlayRegistry";
 import { useOverlayStore } from "@/store/overlayStore";
 import "./index.scss";
@@ -274,39 +277,33 @@ export function OverlayHost() {
     return null;
   }
   const Component = overlayRegistry[entry.kind];
-  return (
-    <View className="overlay-host">
-      <View
-        className="overlay-host__backdrop"
-        data-testid="overlay-backdrop"
-        onClick={() => {
-          if (entry.dismissible !== false) close();
-        }}
-      />
-      <Component onClose={close} {...(entry.props ?? {})} />
-    </View>
-  );
+  const safeClose = entry.dismissible === false ? () => undefined : close;
+  return <Component close={safeClose} {...(entry.props ?? {})} />;
 }
 ```
 
 - [ ] **Step 5: Mount the host in `app.tsx`**
 
-Wrap the existing app content with the root host pattern:
+Keep the existing `Taro.useLaunch` bootstrap exactly as-is. Do not replace the function body from a snippet. Make only these two edits in `apps/miniapp/src/app.tsx`:
+
+1. Add the import:
 
 ```tsx
 import { OverlayHost } from "@/components/OverlayHost";
-
-function App({ children }: PropsWithChildren) {
-  return (
-    <>
-      {children}
-      <OverlayHost />
-    </>
-  );
-}
 ```
 
-- [ ] **Step 6: Verify host and existing catalog tests**
+2. Change the existing return block from returning only `{children}` to:
+
+```tsx
+return (
+  <>
+    {children}
+    <OverlayHost />
+  </>
+);
+```
+
+- [ ] **Step 6: Verify host test**
 
 Run: `cd apps/miniapp && npm test -- OverlayHost.test.tsx`
 
@@ -315,7 +312,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add apps/miniapp/src/components/overlayRegistry.tsx apps/miniapp/src/components/OverlayHost apps/miniapp/src/app.tsx apps/miniapp/src/pages/dev-catalog/index.tsx
+git add apps/miniapp/src/components/overlayRegistry.tsx apps/miniapp/src/components/OverlayHost apps/miniapp/src/app.tsx
 git commit -m "feat(miniapp): mount global overlay host"
 ```
 
@@ -354,7 +351,7 @@ describe("http overlay mapping", () => {
       statusCode: 422,
       data: { code: "QUALITY_REJECTED", message: "bad image", reshoot_hint: { slot: "CORNER" } }
     });
-    await expect(http.post("/images/foo/quality-check")).rejects.toMatchObject({ code: "QUALITY_REJECTED" });
+    await expect(http.post("/assessments/as_1/submit")).rejects.toMatchObject({ code: "QUALITY_REJECTED" });
     expect(useOverlayStore.getState().stack).toEqual([]);
   });
 });
@@ -428,17 +425,35 @@ describe("imagePipeline", () => {
     useAssessmentStore.getState().setAssessment("as_1");
   });
 
-  it("uploads known slot without detectSlot", async () => {
+  it("uploads known slot without detectSlot and runs L1 quality after register", async () => {
     (assessmentApi.uploadCredential as jest.Mock).mockResolvedValue({ object_key: "a.jpg", upload_url: "https://oss" });
     (uploadToOss as jest.Mock).mockResolvedValue("a.jpg");
-    (imageApi.qualityCheck as jest.Mock).mockResolvedValue({ status: "QUALITY_PASSED" });
     (assessmentApi.registerImage as jest.Mock).mockResolvedValue({ image_id: "img_1" });
+    (imageApi.qualityCheck as jest.Mock).mockResolvedValue({ image_id: "img_1", passed: true, failed_checks: [] });
 
     const result = await uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg", slot: "CORNER" });
 
     expect(uploadApi.detectSlot).not.toHaveBeenCalled();
+    expect(imageApi.qualityCheck).toHaveBeenCalledWith("img_1");
     expect(result.slot).toBe("CORNER");
+    expect(result.quality.passed).toBe(true);
     expect(useAssessmentStore.getState().filledSlots).toContain("CORNER");
+  });
+
+  it("returns non-blocking L1 quality hint when passed is false", async () => {
+    (assessmentApi.uploadCredential as jest.Mock).mockResolvedValue({ object_key: "b.jpg", upload_url: "https://oss" });
+    (uploadToOss as jest.Mock).mockResolvedValue("b.jpg");
+    (assessmentApi.registerImage as jest.Mock).mockResolvedValue({ image_id: "img_2" });
+    (imageApi.qualityCheck as jest.Mock).mockResolvedValue({
+      image_id: "img_2",
+      passed: false,
+      hint: "光线偏暗, 可重拍提升识别稳定性",
+      failed_checks: ["LOW_LIGHT"]
+    });
+
+    await expect(uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg", slot: "CORNER" })).resolves.toMatchObject({
+      quality: { passed: false, hint: "光线偏暗, 可重拍提升识别稳定性" }
+    });
   });
 });
 ```
@@ -455,11 +470,9 @@ In `apps/miniapp/src/api/services.ts` add:
 
 ```ts
 export const imageApi = {
-  qualityCheck: (objectKey: string) => http.post("/images/quality-check", { object_key: objectKey })
+  qualityCheck: (imageId: string) => http.post(`/images/${imageId}/quality-check`)
 };
 ```
-
-If the OpenAPI path is generated as `/images/{id}/quality-check`, use the contract path exactly and pass the available `image_id` or object key according to the schema before implementation.
 
 - [ ] **Step 4: Extend `assessmentStore` for latest image metadata**
 
@@ -491,11 +504,14 @@ export async function uploadOne({ assessmentId, localPath, slot }: UploadOnePara
     { objectKey: credential.object_key, uploadUrl: credential.upload_url },
     localPath
   );
-  await imageApi.qualityCheck(objectKey);
   const resolvedSlot = slot ?? ((await uploadApi.detectSlot(objectKey)) as { slot: Slot }).slot;
   const registered = (await assessmentApi.registerImage(assessmentId, objectKey, resolvedSlot)) as { image_id?: string };
-  useAssessmentStore.getState().setSlotImage(resolvedSlot, { objectKey, imageId: registered.image_id });
-  return { slot: resolvedSlot, objectKey, imageId: registered.image_id };
+  const imageId = registered.image_id;
+  const quality = imageId
+    ? ((await imageApi.qualityCheck(imageId)) as { image_id: string; passed: boolean; hint?: string; failed_checks?: string[] })
+    : { image_id: "", passed: true, failed_checks: [] };
+  useAssessmentStore.getState().setSlotImage(resolvedSlot, { objectKey, imageId });
+  return { slot: resolvedSlot, objectKey, imageId, quality };
 }
 ```
 
@@ -524,7 +540,7 @@ git commit -m "feat(miniapp): add image upload pipeline"
 
 - [ ] **Step 1: Add tests for capture actions**
 
-Add cases that click the shutter and album buttons, mock `takePhoto`, `chooseImage`, and `uploadOne`, then assert `uploadOne` receives `{ assessmentId, localPath, slot }`. Add a close-button case that asserts `Taro.navigateBack` is called.
+Add cases that click the shutter and album buttons, mock `takePhoto`, `chooseImage`, and `uploadOne`, then assert `uploadOne` receives `{ assessmentId, localPath, slot }`. Add a close-button case that asserts `Taro.navigateBack` is called. Add a L1 quality case where `uploadOne` resolves with `{ quality: { passed:false, hint:"..." } }` and assert the existing non-blocking hint text updates while the shutter remains enabled.
 
 - [ ] **Step 2: Run capture tests and confirm failure**
 
@@ -534,7 +550,7 @@ Expected: FAIL because buttons are static.
 
 - [ ] **Step 3: Wire capture page**
 
-Use `Taro.getCurrentInstance().router?.params.slot` as `Slot`, read `assessmentId` from `assessmentStore`, call the camera adapter for shutter, call `Taro.chooseImage` for album, and call `uploadOne`. Catch `ApiError("QUALITY_REJECTED")` and open `QualityReject`; catch generic upload errors and open `UploadFail`.
+Use `Taro.getCurrentInstance().router?.params.slot` as `Slot`, read `assessmentId` from `assessmentStore`, call the camera adapter for shutter, call `Taro.chooseImage` for album, and call `uploadOne`. When `uploadOne` returns `quality.passed === false`, update the capture page's existing non-blocking hint state. Do not open `QualityReject` from capture. Catch generic upload errors and open `UploadFail`.
 
 - [ ] **Step 4: Add collect slot action tests**
 
@@ -542,7 +558,7 @@ Mock `Taro.navigateTo`, `Taro.chooseImage`, and `uploadOne`. Click a slot shoot 
 
 - [ ] **Step 5: Wire collect page**
 
-Slot shoot chip calls `navigateTo`. Slot upload chip calls `chooseImage` and `uploadOne({ assessmentId, localPath })`. Submit catches `MIN_EVIDENCE_UNMET` and opens `ReshootList`, while other global errors remain handled by `http.ts`.
+Slot shoot chip calls `navigateTo`. Slot upload chip calls `chooseImage` and `uploadOne({ assessmentId, localPath })`. If L1 quality returns `passed:false`, show a non-blocking hint near the relevant slot and keep the image registered. Submit catches `QUALITY_REJECTED` and opens `QualityReject` with `reshoot_hint`; it catches `MIN_EVIDENCE_UNMET` and opens `ReshootList`; other global errors remain handled by `http.ts`.
 
 - [ ] **Step 6: Verify page tests**
 
@@ -584,7 +600,7 @@ Click the new more button on a history card. Assert `RenameRecord` opens for ren
 
 - [ ] **Step 4: Wire history more button**
 
-Add an explicit more button on each card. Keep card tap for report navigation. Use `event.stopPropagation()` on the more button so it does not open the report.
+Add an explicit more button on each card. Keep card tap for report navigation. In Taro/WeApp, verify event bubbling in the test or use the platform catch event form for the more button; do not rely on React-style event propagation APIs unless the test proves they prevent the card tap in the WeApp runtime.
 
 - [ ] **Step 5: Add reshoot queue tests**
 
@@ -661,9 +677,10 @@ git commit -m "docs(miniapp): document frontend wiring workflow"
 - `MultiPickBest` delayed; same slot replaces latest image.
 - Real payment success and WeChat payment params depend on backend mock/client readiness.
 - `TOKEN_EXPIRED` refresh requires confirmed backend refresh contract; execution should degrade to `LoginSheet` if refresh is absent.
+- Real OSS credential fields (`host/policy/signature/...`) are external-dependency work; this track keeps the current simplified frontend adapter for Prism mock.
 
 **Placeholder scan:**
-- No `TBD` or unspecified future tasks. Where exact contract path may differ for quality check, Task 4 explicitly requires checking and using `contracts/openapi.yaml` before implementation.
+- No unspecified future tasks remain in the execution steps. Quality check now uses the contract path `POST /images/{id}/quality-check` after image registration.
 
 ---
 
