@@ -37,7 +37,7 @@ function openGlobalOverlay(error: ApiError): void {
   else if (error.status >= 500) overlay.open("ServiceDown");
 }
 
-async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, data?: unknown): Promise<T> {
+async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, data?: unknown, _isRetry = false): Promise<T> {
   const token = useAuthStore.getState().accessToken;
   const response = await Taro.request({
     url: `${BASE_URL}${url}`,
@@ -55,6 +55,34 @@ async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", url: stri
 
   const body = (response.data ?? {}) as { code?: string; message?: string };
   const error = new ApiError(body.code ?? "INTERNAL", response.statusCode, body.message);
+
+  // 静默续期：仅在 401 TOKEN_EXPIRED 且非重试请求时尝试刷新
+  if (error.status === 401 && error.code === "TOKEN_EXPIRED" && !_isRetry) {
+    const { refreshToken, setSession } = useAuthStore.getState();
+    if (refreshToken) {
+      try {
+        const refreshResp = await Taro.request({
+          url: `${BASE_URL}/auth/refresh`,
+          method: "POST",
+          header: { "content-type": "application/json" },
+          data: { refresh_token: refreshToken }
+        });
+        if (refreshResp.statusCode >= 200 && refreshResp.statusCode < 300) {
+          const tp = refreshResp.data as { access_token: string; refresh_token: string; subject_type: "device" | "user" };
+          setSession({
+            accessToken: tp.access_token,
+            refreshToken: tp.refresh_token,
+            subjectType: tp.subject_type
+          });
+          // 重放原请求一次，标记为 isRetry 防止无限循环
+          return request<T>(method, url, data, true);
+        }
+      } catch (_) {
+        // refresh 请求本身失败，降级走 LoginSheet
+      }
+    }
+  }
+
   openGlobalOverlay(error);
   throw error;
 }

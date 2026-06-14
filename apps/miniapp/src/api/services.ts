@@ -10,7 +10,20 @@ import { http } from "@/api/http";
 
 export const authApi = {
   anonymous: () => http.post<AnonymousSession>("/auth/anonymous"),
-  me: () => http.get<MeResponse>("/me")
+  me: () => http.get<MeResponse>("/me"),
+  login: (wechatCode: string) =>
+    http.post<{
+      access_token: string;
+      refresh_token: string;
+      subject_type: "device" | "user";
+      migrated?: boolean;
+    }>("/auth/login", { channel: "wechat", wechat_code: wechatCode }),
+  refresh: (refreshToken: string) =>
+    http.post<{
+      access_token: string;
+      refresh_token: string;
+      subject_type: "device" | "user";
+    }>("/auth/refresh", { refresh_token: refreshToken })
 };
 
 export const quotaApi = {

@@ -9,6 +9,7 @@ describe("http", () => {
   beforeEach(() => {
     useAuthStore.setState({
       accessToken: "at_x",
+      refreshToken: null,
       subjectType: "device",
       isLoggedIn: false,
       freeRemaining: 0,
@@ -98,5 +99,60 @@ describe("http overlay mapping", () => {
     });
     await expect(http.post("/assessments")).rejects.toBeInstanceOf(ApiError);
     expect(useOverlayStore.getState().top()?.kind).toBe("UploadFail");
+  });
+});
+
+describe("http silent token refresh", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useAuthStore.setState({
+      accessToken: "expired_at",
+      refreshToken: "rt_valid",
+      subjectType: "device",
+      isLoggedIn: false,
+      freeRemaining: 0,
+      paidBalance: 0
+    });
+    useOverlayStore.setState({ stack: [] });
+  });
+
+  it("silently refreshes on 401 TOKEN_EXPIRED and replays request", async () => {
+    (Taro.request as jest.Mock)
+      // 第 1 次：原始请求返回 401 TOKEN_EXPIRED
+      .mockResolvedValueOnce({ statusCode: 401, data: { code: "TOKEN_EXPIRED", message: "expired" } })
+      // 第 2 次：/auth/refresh 成功
+      .mockResolvedValueOnce({
+        statusCode: 200,
+        data: { access_token: "new_at", refresh_token: "new_rt", subject_type: "device" }
+      })
+      // 第 3 次：重放原请求成功
+      .mockResolvedValueOnce({ statusCode: 200, data: { ok: true } });
+
+    const data = await http.get<{ ok: boolean }>("/quota");
+    expect(data.ok).toBe(true);
+    // store 中应更新为新 token
+    expect(useAuthStore.getState().accessToken).toBe("new_at");
+    expect(useAuthStore.getState().refreshToken).toBe("new_rt");
+    // 未弹出 LoginSheet
+    expect(useOverlayStore.getState().stack).toEqual([]);
+  });
+
+  it("opens LoginSheet when TOKEN_EXPIRED but no refreshToken", async () => {
+    useAuthStore.setState({ refreshToken: null });
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 401,
+      data: { code: "TOKEN_EXPIRED", message: "expired" }
+    });
+    await expect(http.get("/quota")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("LoginSheet");
+  });
+
+  it("opens LoginSheet when TOKEN_EXPIRED and refresh itself fails", async () => {
+    (Taro.request as jest.Mock)
+      .mockResolvedValueOnce({ statusCode: 401, data: { code: "TOKEN_EXPIRED", message: "expired" } })
+      .mockRejectedValueOnce(new Error("network error"));
+
+    await expect(http.get("/quota")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("LoginSheet");
   });
 });
