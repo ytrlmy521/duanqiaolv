@@ -87,7 +87,10 @@ cd apps/miniapp && npm run build:weapp
 
 # 后端（需 JDK 17 + Maven 3.9+）
 cd services/api && mvn test && mvn spring-boot:run "-Dspring-boot.run.profiles=local"
-# 关键环境变量: DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET
+# 关键环境变量: DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET OSS_* VLM_*
+
+# 本地一键起栈（CV+后端，密钥从 .env.local 注入；远程 PG/Redis 自动连）
+.\start-local.ps1                # 起 CV(:8000)+后端(:8880)；-Services all 追加前端 build
 ```
 
 ## 开发规范（强制 · 按轨对应）

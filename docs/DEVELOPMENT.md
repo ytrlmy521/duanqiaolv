@@ -17,7 +17,7 @@
 
 ## 当前阶段状态
 
-**2026-06-13 更新：** MVP 骨架全部落地，各轨测试通过。
+**2026-06-14 更新：** MVP 各轨落地；外部依赖生产化与 Layer 2 前后端打通完成。
 
 | 产出 | 位置 | 状态 |
 |---|---|---|
@@ -27,14 +27,15 @@
 | **编码规范** | `rules/` | ✅ 三轨各 3 个文件 |
 | **契约 + Mock** | `contracts/` | ✅ Lint 0 error，5 tests passed |
 | **CV 服务** | `services/cv/` | ✅ 27/27 pytest passed |
-| **后端骨架** | `services/api/` | ✅ 代码完整；本地需 JDK 17 跑测试 |
-| **前端全屏** | `apps/miniapp/` | ✅ 10 屏 + 29 弹窗已落地 |
+| **后端** | `services/api/` | ✅ 26 tests passed（需 JDK 17）|
+| **前端全屏** | `apps/miniapp/` | ✅ 10+ 屏 + 29 弹窗，94 Jest passed |
 | **评测引擎** | `services/api/` | ✅ 已提交（`953c174`） |
 | **计费/限流** | `services/api/` | ✅ 已提交并推送（`c761ad8`） |
 | **补全重算** | `services/api/` | ✅ 已提交（`7ecb06a`） |
 | **历史管理/分享** | `services/api/` | ✅ 已提交（`ae2a249`） |
-| **前端接线** | `apps/miniapp/` | ✅ 已合入 main（`ae518c6`，22 suites/77 Jest） |
-| **外部依赖生产化** | `services/api/` | 📝 计划已写，待执行 |
+| **前端接线** | `apps/miniapp/` | ✅ 已合入 main（`ae518c6`） |
+| **外部依赖生产化** | `services/api/` | ✅ OSS PostObject / VLM 重试 / Redis XREADGROUP（`89b0b51` 修 @Primary 冲突）|
+| **Layer 2 前后端打通** | `apps/miniapp/` | ✅ 切真后端 :8880 / PostObject 直传 / 微信登录 / 我的 Tab，Task 7 真栈冒烟待手动 |
 
 ## 技术栈锁定
 
@@ -53,12 +54,14 @@
 | 5 | 补全增量重算轨 | `2026-06-13-completion-recompute-track.md` | 计划 4 ✓ |
 | 5A | 历史管理 + 报告分享轨 | `2026-06-13-history-share-track.md` | 计划 5 ✓ |
 | 6 | 计费支付 + 防刷限流轨 | `2026-06-13-billing-rate-limiting-track.md` | 计划 3 ✓ |
-| 8 | 外部依赖落地轨 | `2026-06-13-external-deps-track.md` | 计划 5A 提交后 |
+| 8 | 外部依赖落地轨 | `2026-06-13-external-deps-track.md` | 计划 5A ✓ |
 | 7A | 前端基建 + 4 屏（Taro） | `2026-06-12-frontend-7a-intake-track.md` | 计划 1 ✓ |
 | 7B | 前端报告 + 6 屏（Taro） | `2026-06-12-frontend-7b-report-track.md` | 计划 7A ✓ |
 | 7C | 前端接线（弹窗/错误映射/取图管线） | `2026-06-14-frontend-wiring-track.md` | 计划 7B ✓ |
+| L2 | Layer 2 前端打通（切真后端/微信登录/我的 Tab） | `2026-06-15-layer2-frontend-track.md` | 计划 8 ✓ |
 
-已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6 → 7C**。当前建议顺序：执行计划 8（外部依赖落地）。
+已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6 → 7C → 8 / L2**。
+下一步：L2 Task 7 端到端真栈冒烟（手动起栈：`.\start-local.ps1 -Services all`）。
 
 ## 编码规范
 

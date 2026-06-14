@@ -13,11 +13,10 @@ Taro 3 + React + TypeScript + Zustand + Sass。
 
 ## 当前范围
 
-本目录实现 7A 基建与 intake 四屏：
-- 首页
-- 证据采集
-- 拍摄取景
-- 测量分析中
+10+ 全屏页面 + 29 弹层，已接入真实业务流程（Layer 2）：
+- intake：首页 / 证据采集 / 拍摄取景 / 测量分析中 / 随手上传
+- 报告：检测报告三态（`full` / `partial` / `unauthentic`）/ 逐项证据 / 检测记录 / 补全检测
+- 账户：微信一键登录（`pages/login`）/ 我的（`pages/profile`，TabBar 第 4 项）
 
 请求层默认指向 `http://10.0.63.34:8880`（开发机局域网 IP）的**真实 Java 后端**（Layer 2）。
 切换基址用构建期环境变量 `TARO_APP_API_BASE`（见 `config/index.js`）；
@@ -39,22 +38,10 @@ Taro 3 + React + TypeScript + Zustand + Sass。
 依赖顺序由脚本处理：CV 先起 → 后端连本地 CV（`CV_BASE_URL` 自动覆盖为 `http://localhost:8000`）+ 远程 PG/Redis + worker 默认开。
 真出分依赖 `.env.local` 配齐 `OSS_*` / `VLM_*` 密钥，缺则状态机停在 MEASURING。
 
-## 7B 扩展
-
-已补上以下页面与报告流：
-- 随手上传
-- 检测报告三态：`full` / `partial` / `unauthentic`
-- 逐项证据
-- 检测记录
-- 补全检测
-
 ## 边缘态 / 弹层
 
 29 个边缘态与弹层（登录、配额、质检打回、排队、超时、支付、限流等）在
-`src/components/edge/`，是无独立路由的展示组件。
-
-**预览方式**：首页底部有临时 `DEV · 边缘态预览目录` 按钮 → `pages/dev-catalog/index`，
-按 C / D / E 三组列出全部 29 屏，点进去看全屏效果。
+`src/components/edge/`，是无独立路由的展示组件，由全局弹窗栈按真实业务触发。
 
 ## 接线架构（真实流程触发）
 
@@ -67,12 +54,11 @@ Taro 3 + React + TypeScript + Zustand + Sass。
 - **错误码 → 弹窗映射** `src/api/http.ts`：401/402/429/5xx 等可无上下文处理的错误由
   拦截器自动弹窗后仍 `throw`；`QUALITY_REJECTED`/`MIN_EVIDENCE_UNMET` 等需页面上下文的
   错误仅 `throw`，由页面按业务处理。
-- **取图上传管线** `src/services/imagePipeline.ts`：`uploadCredential → OSS → (detectSlot
-  若 slot 未知) → registerImage → L1 质检(quality-check) → 写入 store`。L1 质检非阻塞，
-  `passed:false` 只在拍摄页提示、不打断；L2 提交硬打回才弹 `QualityReject`。
+- **取图上传管线** `src/services/imagePipeline.ts`：`uploadCredential → OSS PostObject 直传
+  → (detectSlot 若 slot 未知) → registerImage → L1 质检(quality-check) → 写入 store`。
+  L1 质检非阻塞，`passed:false` 只在拍摄页提示、不打断；L2 提交硬打回才弹 `QualityReject`。
+- **鉴权** `src/api/http.ts` + `src/store/authStore.ts`：401 `TOKEN_EXPIRED` 用 refresh token
+  静默续期重放一次；微信登录走 `src/adapters/auth.ts`（`Taro.login` 取 code）→ `authApi.login`。
 
-> `dev-catalog` 仍保留自己的本地工厂表，与 `overlayRegistry` 有意并存（避免把 dev 预览
-> 打进生产弹层路径），上线前随 DEV 入口一并删除。
-
-> ⚠️ 首页 DEV 按钮（`home/index.tsx` 的 `home__dev-entry`）与 `pages/dev-catalog/`
-> 仅供开发期可视化验收，**上线前删除**（含 `app.config.ts` 里的注册）。
+> DEV 边缘态预览目录（`pages/dev-catalog/`）已从生产路由移除（Layer 2 Task 6），
+> 页面文件保留供内部预览，但不在 `app.config.ts` 注册。
