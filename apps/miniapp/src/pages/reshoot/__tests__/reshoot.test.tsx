@@ -44,7 +44,7 @@ it("一键补拍 navigates to capture for first missing slot", async () => {
 
   await waitFor(() => {
     expect(Taro.navigateTo).toHaveBeenCalledWith({
-      url: "/pages/capture/index?slot=SECTION&mode=reshoot"
+      url: "/pages/capture/index?slot=SECTION"
     });
   });
 });

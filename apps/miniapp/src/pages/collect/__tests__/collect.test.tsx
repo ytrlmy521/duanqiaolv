@@ -35,9 +35,25 @@ beforeEach(() => {
 it("enables 开始测量 only when required slots filled", async () => {
   useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: ["OVERALL", "CORNER", "HARDWARE"] });
   (assessmentApi.submit as jest.Mock).mockResolvedValue({ state: "QUEUED" });
+  (Taro.navigateTo as jest.Mock).mockResolvedValue({});
   render(<Collect />);
   fireEvent.click(screen.getByText("开始测量分析"));
   await waitFor(() => expect(assessmentApi.submit).toHaveBeenCalledWith("as_1"));
+});
+
+it("successful submit navigates to measuring with assessmentId in URL", async () => {
+  useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: ["OVERALL", "CORNER", "HARDWARE"] });
+  (assessmentApi.submit as jest.Mock).mockResolvedValue({ state: "QUEUED" });
+  (Taro.navigateTo as jest.Mock).mockResolvedValue({});
+  render(<Collect />);
+  await act(async () => {
+    fireEvent.click(screen.getByText("开始测量分析"));
+  });
+  await waitFor(() => {
+    expect(Taro.navigateTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "/pages/measuring/index?id=as_1" })
+    );
+  });
 });
 
 it("shows remaining count when required slots missing", () => {
@@ -78,6 +94,24 @@ it("clicking 拍摄 chip on CORNER slot navigates with slot=CORNER", () => {
       url: expect.stringContaining("slot=CORNER")
     })
   );
+});
+
+it("uploadOne throwing ApiError does NOT open UploadFail in collect (http interceptor handles it)", async () => {
+  useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: [] });
+  (camera.chooseFromAlbum as jest.Mock).mockResolvedValue(["/tmp/img.jpg"]);
+  (uploadOne as jest.Mock).mockRejectedValue(new ApiError("UPLOAD_LIMIT_EXCEEDED", 429));
+
+  render(<Collect />);
+
+  const uploadChips = screen.getAllByText("上传");
+  await act(async () => {
+    fireEvent.click(uploadChips[0]);
+  });
+
+  // Stack must remain empty — http interceptor already opened UploadFail
+  await waitFor(() => {
+    expect(useOverlayStore.getState().stack).toHaveLength(0);
+  });
 });
 
 it("clicking 上传 chip calls uploadOne WITHOUT a slot arg so detectSlot can run", async () => {
@@ -127,7 +161,7 @@ it("submit returning ApiError QUALITY_REJECTED opens QualityReject overlay", asy
   });
 });
 
-it("submit returning ApiError MIN_EVIDENCE_UNMET opens ReshootList overlay", async () => {
+it("submit returning ApiError MIN_EVIDENCE_UNMET opens ReshootList overlay with onReshootAll callback", async () => {
   useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: ["OVERALL", "CORNER", "HARDWARE"] });
   const err = new ApiError("MIN_EVIDENCE_UNMET", 422, "not enough evidence");
   (assessmentApi.submit as jest.Mock).mockRejectedValue(err);
@@ -140,5 +174,34 @@ it("submit returning ApiError MIN_EVIDENCE_UNMET opens ReshootList overlay", asy
   await waitFor(() => {
     const top = useOverlayStore.getState().top();
     expect(top?.kind).toBe("ReshootList");
+    // Fix 6: ReshootList must receive onReshootAll so its CTA is not dead
+    expect(typeof top?.props?.onReshootAll).toBe("function");
+  });
+});
+
+it("ReshootList onReshootAll navigates to reshoot page with assessmentId", async () => {
+  useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: ["OVERALL", "CORNER", "HARDWARE"] });
+  const err = new ApiError("MIN_EVIDENCE_UNMET", 422, "not enough evidence");
+  (assessmentApi.submit as jest.Mock).mockRejectedValue(err);
+  (Taro.navigateTo as jest.Mock).mockResolvedValue({});
+
+  render(<Collect />);
+  await act(async () => {
+    fireEvent.click(screen.getByText("开始测量分析"));
+  });
+
+  await waitFor(() => {
+    const top = useOverlayStore.getState().top();
+    expect(top?.kind).toBe("ReshootList");
+  });
+
+  // Invoke the injected callback directly
+  const onReshootAll = useOverlayStore.getState().top()?.props?.onReshootAll as () => void;
+  act(() => onReshootAll());
+
+  await waitFor(() => {
+    expect(Taro.navigateTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "/pages/reshoot/index?id=as_1" })
+    );
   });
 });

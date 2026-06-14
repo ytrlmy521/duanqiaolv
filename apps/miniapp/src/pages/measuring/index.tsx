@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useAssessmentStore } from "@/store/assessmentStore";
+import { useOverlayStore } from "@/store/overlayStore";
 import { useAssessmentPolling } from "@/hooks/useAssessmentPolling";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
@@ -27,7 +28,8 @@ function chipState(phase: string): "done" | "active" | "pending" {
  * 维度芯片三态（已完成打勾 / 进行中脉冲 / 待测灰）。轮询与就绪跳转逻辑保留不变。
  */
 export default function Measuring() {
-  const assessmentId = useAssessmentStore((state) => state.assessmentId) ?? "pending";
+  const routeId = Taro.useRouter().params.id as string | undefined;
+  const assessmentId = routeId ?? useAssessmentStore.getState().assessmentId ?? "pending";
   const polling = useAssessmentPolling(assessmentId);
 
   useEffect(() => {
@@ -35,6 +37,17 @@ export default function Measuring() {
       Taro.redirectTo({ url: `/pages/report/index?id=${assessmentId}` });
     }
   }, [assessmentId, polling.resultReady]);
+
+  useEffect(() => {
+    if (polling.state === "FAILED") {
+      useOverlayStore.getState().open("AnalysisFail", {
+        onRetry: () => {
+          useOverlayStore.getState().close();
+          void Taro.navigateBack();
+        }
+      });
+    }
+  }, [polling.state]);
 
   return (
     <View className="measuring">

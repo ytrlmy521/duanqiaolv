@@ -9,8 +9,18 @@ import { camera } from "@/adapters/camera";
 import { uploadOne } from "@/services/imagePipeline";
 import { useAssessmentStore } from "@/store/assessmentStore";
 import { useOverlayStore } from "@/store/overlayStore";
+import { ApiError } from "@/api/http";
 import type { Slot } from "@/store/assessmentStore";
 import "./index.scss";
+
+const SLOT_DISPLAY: Record<string, string> = {
+  OVERALL: "整窗正面",
+  CORNER: "拼角特写",
+  HARDWARE: "执手五金",
+  SECTION: "型材断面",
+  DRAINAGE: "排水区域",
+  SEAL: "胶条转角"
+};
 
 /**
  * 拍摄页（设计稿 Screen3）：深色取景界面，非阻塞质量提示。
@@ -35,6 +45,11 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
   const routeSlot = Taro.getCurrentInstance().router?.params?.slot as Slot | undefined;
 
   const assessmentId = useAssessmentStore((state) => state.assessmentId);
+  const filledCount = useAssessmentStore((state) => state.filledSlots.length);
+
+  // 由路由 slot 推导顶栏标题与进度副标
+  const slotTitle = SLOT_DISPLAY[routeSlot ?? ""] ?? "拍摄";
+  const slotSub = `${routeSlot ?? ""} · 已采集 ${filledCount}`;
 
   // 内部 hint 状态：由 initialHint prop 初始化，上传后可更新
   const [hint, setHint] = useState<string>(initialHint);
@@ -53,8 +68,11 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
       if (!res.quality.passed) {
         setHint(res.quality.hint ?? "照片质量不足，建议重拍");
       }
-    } catch {
-      useOverlayStore.getState().open("UploadFail");
+    } catch (err) {
+      // ApiError 已由 http.ts 拦截器打开全局弹层，此处不重复打开 UploadFail
+      if (!(err instanceof ApiError)) {
+        useOverlayStore.getState().open("UploadFail");
+      }
     }
   }
 
@@ -64,8 +82,11 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
       const ctx = camera.context();
       const path = await camera.takePhoto(ctx);
       await handleUpload(path);
-    } catch {
-      useOverlayStore.getState().open("UploadFail");
+    } catch (err) {
+      // camera 操作（takePhoto/context）不会抛出 ApiError，可直接打开 UploadFail
+      if (!(err instanceof ApiError)) {
+        useOverlayStore.getState().open("UploadFail");
+      }
     }
   };
 
@@ -80,8 +101,11 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
       for (const p of paths) {
         await handleUpload(p);
       }
-    } catch {
-      useOverlayStore.getState().open("UploadFail");
+    } catch (err) {
+      // camera 操作（chooseFromAlbum）不会抛出 ApiError，可直接打开 UploadFail
+      if (!(err instanceof ApiError)) {
+        useOverlayStore.getState().open("UploadFail");
+      }
     }
   };
 
@@ -104,8 +128,8 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
           <Svg src={closeX("#fff")} width={22} height={22} />
         </View>
         <View className="capture__top-center">
-          <Text className="capture__top-title">拼角特写</Text>
-          <Text className="mono capture__top-sub">CORNER · 2 / 6</Text>
+          <Text className="capture__top-title">{slotTitle}</Text>
+          <Text className="mono capture__top-sub">{slotSub}</Text>
         </View>
         <View className="capture__top-btn">
           <Svg src={bell("#fff")} width={22} height={22} />

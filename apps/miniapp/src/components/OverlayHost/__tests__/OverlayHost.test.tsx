@@ -27,4 +27,17 @@ describe("OverlayHost", () => {
     render(<OverlayHost />);
     expect(screen.queryByTestId("overlay-close")).toBeNull();
   });
+
+  // Fix 5: QuotaExhausted upgrade action pushes PurchasePackage onto the stack
+  it("QuotaExhausted onUpgrade opens PurchasePackage (stack grows to 2)", () => {
+    useOverlayStore.getState().open("QuotaExhausted");
+    render(<OverlayHost />);
+
+    // The upgrade button text in QuotaExhausted.tsx is "解锁无限次检测"
+    fireEvent.click(screen.getByText("解锁无限次检测"));
+
+    const stack = useOverlayStore.getState().stack;
+    expect(stack).toHaveLength(2);
+    expect(stack[1].kind).toBe("PurchasePackage");
+  });
 });

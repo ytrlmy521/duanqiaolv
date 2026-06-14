@@ -63,7 +63,7 @@ export default function Reshoot() {
 
     if (remaining.length > 0) {
       isNavigatingRef.current = true;
-      Taro.navigateTo({ url: `/pages/capture/index?slot=${remaining[0]}&mode=reshoot` });
+      Taro.navigateTo({ url: `/pages/capture/index?slot=${remaining[0]}` });
     } else {
       try {
         await completionApi.resubmit(id);

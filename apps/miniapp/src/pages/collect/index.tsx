@@ -51,7 +51,7 @@ export default function Collect() {
     void Taro.navigateTo({ url: `/pages/capture/index?slot=${slotCode}` });
   };
 
-  /** 相册上传：选图后逐张调用 uploadOne（不传 slot，由 detectSlot 识别）；任何异常打开 UploadFail */
+  /** 相册上传：选图后逐张调用 uploadOne（不传 slot，由 detectSlot 识别）；任何非 ApiError 异常打开 UploadFail */
   const onUpload = async (): Promise<void> => {
     if (!assessmentId) return;
     try {
@@ -59,8 +59,11 @@ export default function Collect() {
       for (const localPath of paths) {
         await uploadOne({ assessmentId, localPath });
       }
-    } catch {
-      useOverlayStore.getState().open("UploadFail");
+    } catch (err) {
+      // ApiError 已由 http.ts 拦截器打开全局弹层，此处不重复打开 UploadFail
+      if (!(err instanceof ApiError)) {
+        useOverlayStore.getState().open("UploadFail");
+      }
     }
   };
 
@@ -71,7 +74,7 @@ export default function Collect() {
     }
     try {
       await assessmentApi.submit(assessmentId);
-      Taro.navigateTo({ url: "/pages/measuring/index" });
+      Taro.navigateTo({ url: `/pages/measuring/index?id=${assessmentId}` });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "QUALITY_REJECTED") {
@@ -80,7 +83,12 @@ export default function Collect() {
           return;
         }
         if (err.code === "MIN_EVIDENCE_UNMET") {
-          useOverlayStore.getState().open("ReshootList");
+          useOverlayStore.getState().open("ReshootList", {
+            onReshootAll: () => {
+              useOverlayStore.getState().close();
+              void Taro.navigateTo({ url: `/pages/reshoot/index?id=${assessmentId}` });
+            }
+          });
           return;
         }
       }

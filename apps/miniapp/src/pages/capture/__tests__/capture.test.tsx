@@ -5,6 +5,7 @@ import { uploadOne } from "@/services/imagePipeline";
 import Taro from "@tarojs/taro";
 import { useAssessmentStore } from "@/store/assessmentStore";
 import { useOverlayStore } from "@/store/overlayStore";
+import { ApiError } from "@/api/http";
 
 jest.mock("@/adapters/camera", () => ({
   camera: {
@@ -130,6 +131,53 @@ it("close button calls Taro.navigateBack", async () => {
   render(<Capture />);
   fireEvent.click(screen.getByTestId("close-btn"));
   expect(Taro.navigateBack).toHaveBeenCalled();
+});
+
+// ─── Fix 1: ApiError does NOT double-open UploadFail ─────────────────────────
+
+it("uploadOne throwing an ApiError does NOT open UploadFail (http interceptor already handled it)", async () => {
+  (camera.takePhoto as jest.Mock).mockResolvedValue("/tmp/photo.jpg");
+  (uploadOne as jest.Mock).mockRejectedValue(new ApiError("UPLOAD_LIMIT_EXCEEDED", 429));
+
+  render(<Capture />);
+  await act(async () => {
+    fireEvent.click(screen.getByTestId("shutter"));
+  });
+
+  // Overlay stack must remain empty — http.ts interceptor opens UploadFail,
+  // the page must NOT open a second one.
+  await waitFor(() => {
+    expect(useOverlayStore.getState().stack).toHaveLength(0);
+  });
+});
+
+// ─── Fix 2: title and sub derived from route slot ────────────────────────────
+
+it("title shows 型材断面 when route slot is SECTION", async () => {
+  (Taro as unknown as Record<string, jest.Mock>).getCurrentInstance = jest.fn(() => ({
+    router: { params: { slot: "SECTION" } }
+  }));
+
+  render(<Capture />);
+  expect(screen.getByText("型材断面")).toBeInTheDocument();
+});
+
+it("title shows 整窗正面 when route slot is OVERALL", async () => {
+  (Taro as unknown as Record<string, jest.Mock>).getCurrentInstance = jest.fn(() => ({
+    router: { params: { slot: "OVERALL" } }
+  }));
+
+  render(<Capture />);
+  expect(screen.getByText("整窗正面")).toBeInTheDocument();
+});
+
+it("title falls back to 拍摄 when no slot in route", async () => {
+  (Taro as unknown as Record<string, jest.Mock>).getCurrentInstance = jest.fn(() => ({
+    router: { params: {} }
+  }));
+
+  render(<Capture />);
+  expect(screen.getByText("拍摄")).toBeInTheDocument();
 });
 
 it("album button calls uploadOne for each chosen file without slot arg", async () => {
