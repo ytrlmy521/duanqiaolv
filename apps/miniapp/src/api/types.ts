@@ -36,7 +36,13 @@ export interface AssessmentStatusResponse {
 
 export interface UploadCredential {
   object_key: string;
-  upload_url: string;
+  host: string;
+  oss_access_key_id: string;
+  policy: string;
+  signature: string;
+  expires_at: string;
+  max_size_bytes: number;
+  allowed_content_types: string[];
 }
 
 export interface AssessmentListItem {

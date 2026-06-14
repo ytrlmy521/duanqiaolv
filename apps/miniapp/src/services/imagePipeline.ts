@@ -48,12 +48,19 @@ export interface UploadOneResult {
  */
 export async function uploadOne({ assessmentId, localPath, slot }: UploadOneParams): Promise<UploadOneResult> {
   // 步骤 1: 获取凭证并上传至 OSS（契约要求带 assessment_id 与 content_type）
-  const credential = await assessmentApi.uploadCredential(
+  const cred = await assessmentApi.uploadCredential(
     assessmentId,
     inferContentType(localPath)
-  ) as { object_key: string; upload_url: string };
+  );
   const objectKey = await uploadToOss(
-    { objectKey: credential.object_key, uploadUrl: credential.upload_url },
+    {
+      objectKey: cred.object_key,
+      host: cred.host,
+      ossAccessKeyId: cred.oss_access_key_id,
+      policy: cred.policy,
+      signature: cred.signature,
+      contentType: inferContentType(localPath)
+    },
     localPath
   );
 
