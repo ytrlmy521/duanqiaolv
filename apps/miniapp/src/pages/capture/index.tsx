@@ -38,6 +38,8 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
 
   // 内部 hint 状态：由 initialHint prop 初始化，上传后可更新
   const [hint, setHint] = useState<string>(initialHint);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // facing 保留供 Camera 组件 devicePosition 绑定（MVP 阶段已在 onFlip 中维护本地切换状态，待传入组件）
   const [facing, setFacing] = useState<"back" | "front">("back");
 
   /** 单次上传流程：拍摄/相册 → uploadOne → 处理质量结果 */
@@ -56,18 +58,30 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
     }
   }
 
-  /** 快门：拍照后上传 */
+  /** 快门：拍照后上传；整条链路包裹在 try/catch，任何异常打开 UploadFail */
   const onShutter = async (): Promise<void> => {
-    const ctx = camera.context();
-    const path = await camera.takePhoto(ctx);
-    await handleUpload(path);
+    try {
+      const ctx = camera.context();
+      const path = await camera.takePhoto(ctx);
+      await handleUpload(path);
+    } catch {
+      useOverlayStore.getState().open("UploadFail");
+    }
   };
 
-  /** 相册：批量选图后逐张上传 */
+  /**
+   * 相册：批量选图后逐张上传；整条链路包裹在 try/catch，任何异常打开 UploadFail。
+   * 注意：用户在相册取消选图时也会走到 catch，MVP 阶段暂不区分"取消"与"真实错误"，
+   * 均弹 UploadFail；真机 cancel-vs-error 的细化处理待后续迭代。
+   */
   const onAlbum = async (): Promise<void> => {
-    const paths = await camera.chooseFromAlbum();
-    for (const p of paths) {
-      await handleUpload(p);
+    try {
+      const paths = await camera.chooseFromAlbum();
+      for (const p of paths) {
+        await handleUpload(p);
+      }
+    } catch {
+      useOverlayStore.getState().open("UploadFail");
     }
   };
 
@@ -81,15 +95,12 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
     setFacing((prev) => (prev === "back" ? "front" : "back"));
   };
 
-  // facing 声明在逻辑里，暂不传给 Camera 组件（MVP 最小实现：本地状态已维护）
-  void facing;
-
   return (
     <View className="capture">
       <StatusBar light />
 
       <View className="capture__top">
-        <View className="capture__top-btn" onClick={onClose}>
+        <View className="capture__top-btn" data-testid="close-btn" onClick={onClose}>
           <Svg src={closeX("#fff")} width={22} height={22} />
         </View>
         <View className="capture__top-center">

@@ -51,12 +51,16 @@ export default function Collect() {
     void Taro.navigateTo({ url: `/pages/capture/index?slot=${slotCode}` });
   };
 
-  /** 相册上传：选图后逐张调用 uploadOne（不传 slot，由 detectSlot 识别） */
+  /** 相册上传：选图后逐张调用 uploadOne（不传 slot，由 detectSlot 识别）；任何异常打开 UploadFail */
   const onUpload = async (): Promise<void> => {
     if (!assessmentId) return;
-    const paths = await camera.chooseFromAlbum();
-    for (const localPath of paths) {
-      await uploadOne({ assessmentId, localPath });
+    try {
+      const paths = await camera.chooseFromAlbum();
+      for (const localPath of paths) {
+        await uploadOne({ assessmentId, localPath });
+      }
+    } catch {
+      useOverlayStore.getState().open("UploadFail");
     }
   };
 
@@ -71,9 +75,8 @@ export default function Collect() {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "QUALITY_REJECTED") {
-          useOverlayStore.getState().open("QualityReject", {
-            reshoot_hint: (err as ApiError & { reshoot_hint?: string }).reshoot_hint
-          });
+          // reshoot_hint 展示待 QualityReject 组件增强后再接
+          useOverlayStore.getState().open("QualityReject");
           return;
         }
         if (err.code === "MIN_EVIDENCE_UNMET") {

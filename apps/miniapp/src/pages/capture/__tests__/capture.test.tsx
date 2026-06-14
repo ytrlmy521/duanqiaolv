@@ -128,15 +128,7 @@ it("uploadOne throwing a generic error opens UploadFail overlay", async () => {
 
 it("close button calls Taro.navigateBack", async () => {
   render(<Capture />);
-  // The close X button is the first top-btn
-  const closeBtn = screen.getAllByRole("generic").find(
-    (el) => el.className && el.className.includes("capture__top-btn")
-  );
-  // Use data-testid approach — click the close icon wrapper
-  // The close button is the first element with class capture__top-btn
-  const topBtns = document.querySelectorAll(".capture__top-btn");
-  fireEvent.click(topBtns[0]);
-
+  fireEvent.click(screen.getByTestId("close-btn"));
   expect(Taro.navigateBack).toHaveBeenCalled();
 });
 
@@ -159,7 +151,7 @@ it("album button calls uploadOne for each chosen file without slot arg", async (
     expect(uploadOne).toHaveBeenCalledTimes(2);
     // album upload passes slot from route (CORNER in this test)
     expect(uploadOne).toHaveBeenCalledWith(
-      expect.objectContaining({ localPath: "/tmp/a.jpg" })
+      expect.objectContaining({ localPath: "/tmp/a.jpg", slot: "CORNER" })
     );
   });
 });
