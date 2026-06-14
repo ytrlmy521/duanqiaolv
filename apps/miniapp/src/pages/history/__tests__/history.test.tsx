@@ -44,10 +44,11 @@ it("filtering by tier reloads list", async () => {
   await waitFor(() => expect(historyApi.list).toHaveBeenCalledWith("良好"));
 });
 
-it("renders the more button on each history card", async () => {
+it("renders rename and delete buttons on each history card", async () => {
   render(<History />);
   await waitFor(() => expect(screen.getByText("客厅推拉主窗")).toBeInTheDocument());
-  expect(screen.getByTestId("more-btn-as_42")).toBeInTheDocument();
+  expect(screen.getByTestId("more-rename-as_42")).toBeInTheDocument();
+  expect(screen.getByTestId("more-delete-as_42")).toBeInTheDocument();
 });
 
 it("clicking card body navigates to report page", async () => {
@@ -60,19 +61,22 @@ it("clicking card body navigates to report page", async () => {
   });
 });
 
-it("clicking more button does NOT trigger card navigation", async () => {
+it("clicking action buttons do NOT trigger card navigation", async () => {
   render(<History />);
   await waitFor(() => expect(screen.getByText("客厅推拉主窗")).toBeInTheDocument());
 
-  fireEvent.click(screen.getByTestId("more-btn-as_42"));
+  fireEvent.click(screen.getByTestId("more-rename-as_42"));
+  expect(Taro.navigateTo).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByTestId("more-delete-as_42"));
   expect(Taro.navigateTo).not.toHaveBeenCalled();
 });
 
-it("clicking more button opens RenameRecord overlay on rename action", async () => {
+it("clicking rename button opens RenameRecord overlay", async () => {
   render(<History />);
   await waitFor(() => expect(screen.getByText("客厅推拉主窗")).toBeInTheDocument());
 
-  fireEvent.click(screen.getByTestId("more-btn-as_42"));
+  fireEvent.click(screen.getByTestId("more-rename-as_42"));
 
   await waitFor(() => {
     expect(useOverlayStore.getState().top()?.kind).toBe("RenameRecord");
@@ -80,6 +84,17 @@ it("clicking more button opens RenameRecord overlay on rename action", async () 
 
   const topEntry = useOverlayStore.getState().top();
   expect(topEntry?.props?.current).toBe("客厅推拉主窗");
+});
+
+it("clicking delete button opens DeleteConfirm overlay", async () => {
+  render(<History />);
+  await waitFor(() => expect(screen.getByText("客厅推拉主窗")).toBeInTheDocument());
+
+  fireEvent.click(screen.getByTestId("more-delete-as_42"));
+
+  await waitFor(() => {
+    expect(useOverlayStore.getState().top()?.kind).toBe("DeleteConfirm");
+  });
 });
 
 it("RenameRecord onSave calls historyApi.rename and refreshes list", async () => {
@@ -107,17 +122,6 @@ it("RenameRecord onSave calls historyApi.rename and refreshes list", async () =>
   // List should be refreshed (called once more than before)
   await waitFor(() => {
     expect((historyApi.list as jest.Mock).mock.calls.length).toBeGreaterThan(callsBefore);
-  });
-});
-
-it("clicking delete action opens DeleteConfirm overlay", async () => {
-  render(<History />);
-  await waitFor(() => expect(screen.getByText("客厅推拉主窗")).toBeInTheDocument());
-
-  fireEvent.click(screen.getByTestId("more-delete-as_42"));
-
-  await waitFor(() => {
-    expect(useOverlayStore.getState().top()?.kind).toBe("DeleteConfirm");
   });
 });
 

@@ -27,7 +27,7 @@ function pick(item: Record<string, unknown>, keys: string[], fallback: unknown):
  *
  * 还原要点：三栏统计、等级筛选芯片（选中态石墨底）、记录卡左侧 tier 实心分数方块、
  * 日期·图数元信息、尾部 chevron。historyApi 拉取与按等级过滤逻辑保持不变。
- * 每张卡新增「更多」按钮（data-testid="more-btn-{id}"），点击打开重命名/删除操作；
+ * 每张卡显示「重命名」（data-testid="more-rename-{id}"）与「删除」（data-testid="more-delete-{id}"）操作按钮；
  * 卡片主体点击（data-testid="card-body-{id}"）导航至报告页，两者独立不互相触发。
  */
 export default function History() {
@@ -198,14 +198,6 @@ export default function History() {
                   onClick={() => openDelete(id, item)}
                 >
                   删除
-                </Text>
-                {/* 聚合「更多」入口：点击打开重命名弹层（主要操作） */}
-                <Text
-                  className="history-page__action-btn history-page__action-btn--more"
-                  data-testid={`more-btn-${id}`}
-                  onClick={() => openRename(id, label)}
-                >
-                  更多
                 </Text>
               </View>
             </View>

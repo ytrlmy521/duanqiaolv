@@ -37,6 +37,7 @@ it("renders unauthentic notice without score", async () => {
   render(<Report />);
   expect(await screen.findByText(/无法鉴定真实性|无法确认这是实物照片/)).toBeInTheDocument();
   expect(screen.queryByTestId("overall-score")).toBeNull();
+  expect(screen.queryByTestId("share-btn")).toBeNull();
 });
 
 it("clicking share calls reportApi.share and opens ShareSheet overlay", async () => {

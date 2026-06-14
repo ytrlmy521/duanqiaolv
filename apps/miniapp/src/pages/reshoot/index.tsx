@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { completionApi } from "@/api/services";
-import { useAssessmentStore } from "@/store/assessmentStore";
+import { useAssessmentStore, Slot } from "@/store/assessmentStore";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
 import { WinGlyph } from "@/components/WinGlyph";
@@ -42,6 +42,7 @@ export default function Reshoot() {
   }>({});
 
   const filledSlots = useAssessmentStore((state) => state.filledSlots);
+  const isNavigatingRef = useRef(false);
 
   /**
    * 评估补拍队列状态：决定下一步行为。
@@ -49,16 +50,19 @@ export default function Reshoot() {
    * 执行步骤：
    * 1. 接收 missingSlots（来自 API）与 currentFilled（来自 store）。
    * 2. 若 missingSlots 为空（尚未加载），不执行任何导航，等待 payload 加载。
-   * 3. 计算 remaining = missingSlots 中不在 currentFilled 的 slots。
-   * 4. 若有 remaining，navigateTo capture 并传入第一个 slot 与 mode=reshoot。
-   * 5. 若无 remaining（全部已填），resubmit 后 redirectTo 测量页。
+   * 3. 若正在导航中（isNavigatingRef），跳过避免重复触发。
+   * 4. 计算 remaining = missingSlots 中不在 currentFilled 的 slots。
+   * 5. 若有 remaining，设置导航守卫，navigateTo capture 并传入第一个 slot 与 mode=reshoot。
+   * 6. 若无 remaining（全部已填），resubmit 后 redirectTo 测量页（不受导航守卫限制）。
    */
-  const evaluateQueue = useCallback(async (missingSlots: string[], currentFilled: string[]) => {
+  const evaluateQueue = useCallback(async (missingSlots: string[], currentFilled: Slot[]) => {
     if (missingSlots.length === 0) return;
+    if (isNavigatingRef.current) return;
 
-    const remaining = missingSlots.filter((slot) => !currentFilled.includes(slot));
+    const remaining = missingSlots.filter((slot) => !currentFilled.includes(slot as Slot));
 
     if (remaining.length > 0) {
+      isNavigatingRef.current = true;
       Taro.navigateTo({ url: `/pages/capture/index?slot=${remaining[0]}&mode=reshoot` });
     } else {
       try {
@@ -79,15 +83,16 @@ export default function Reshoot() {
       const loaded = result as typeof payload;
       setPayload(loaded);
       // 加载完成后立即评估（适配已填完全部 slot 的情况）
-      const currentFilled = useAssessmentStore.getState().filledSlots as string[];
+      const currentFilled = useAssessmentStore.getState().filledSlots;
       void evaluateQueue(loaded.missing_slots ?? [], currentFilled);
     });
   }, [id, evaluateQueue]);
 
   // didShow：每次页面显示时重新评估（从 capture 页返回后）
   Taro.useDidShow(() => {
+    isNavigatingRef.current = false;
     const missingSlots = payloadRef.current.missing_slots ?? [];
-    const currentFilled = useAssessmentStore.getState().filledSlots as string[];
+    const currentFilled = useAssessmentStore.getState().filledSlots;
     void evaluateQueue(missingSlots, currentFilled);
   });
 
@@ -95,7 +100,7 @@ export default function Reshoot() {
   const unlocks = payload.unlock_dimensions ?? [];
 
   const onStartQueue = () => {
-    const currentFilled = useAssessmentStore.getState().filledSlots as string[];
+    const currentFilled = useAssessmentStore.getState().filledSlots;
     void evaluateQueue(slots, currentFilled);
   };
 
