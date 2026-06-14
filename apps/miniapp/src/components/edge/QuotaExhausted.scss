@@ -1,0 +1,97 @@
+@import "../../styles/tokens.scss";
+
+.quota__head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.quota__title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: $color-ink;
+}
+
+.quota__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quota__sub-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: $color-amber;
+}
+
+.quota__sub-text {
+  font-size: 12px;
+  font-weight: 400;
+  color: $color-text-2;
+}
+
+.quota__sub-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+.quota__usage {
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: $color-bg-page;
+}
+
+.quota__usage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.quota__usage-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: $color-text-2;
+}
+
+.quota__usage-val {
+  font-size: 11px;
+  font-weight: 700;
+  color: $color-amber;
+}
+
+.quota__usage-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: $color-border;
+}
+
+.quota__usage-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: $color-amber;
+}
+
+.quota__usage-list {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+}
+
+.quota__usage-item {
+  font-size: 9px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+.quota__primary {
+  margin-bottom: 11px;
+}

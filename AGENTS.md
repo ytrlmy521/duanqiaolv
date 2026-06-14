@@ -75,8 +75,11 @@ cd contracts && npm install && npm run lint && npm test && npm run mock
 cd services/cv && uv sync && uv run pytest -v && uv run uvicorn app.main:app --port 8000
 
 # 前端（Taro / Node 22）
-cd apps/miniapp && npm install && npm test && npm run build:weapp
-# 微信开发者工具导入 apps/miniapp/dist
+cd apps/miniapp && npm install && npm test
+cd apps/miniapp && npm run dev:weapp
+# 开发时常驻 watch；微信开发者工具导入 apps/miniapp/dist 看实时编译结果
+cd apps/miniapp && npm run build:weapp
+# 需要一次性完整构建时再跑 build
 
 # 后端（需 JDK 17 + Maven 3.9+）
 cd services/api && mvn test && mvn spring-boot:run "-Dspring-boot.run.profiles=local"

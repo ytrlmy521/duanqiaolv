@@ -1,0 +1,73 @@
+@import "../../styles/tokens.scss";
+
+.migrate__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.migrate__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: $color-green-light;
+}
+
+.migrate__rec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 11px 13px;
+  border: 1px solid $color-border;
+  border-radius: 11px;
+  background: $color-bg-page;
+}
+
+.migrate__rec-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: $color-ink;
+}
+
+.migrate__rec-num {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
+
+.migrate__rec-name {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.migrate__note {
+  margin: 4px 0 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: $color-accent-light;
+}
+
+.migrate__note-text {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: $color-accent;
+}
+
+.migrate__primary {
+  margin-bottom: 10px;
+}

@@ -1,0 +1,120 @@
+@import "../../styles/tokens.scss";
+
+.mww__diff {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.mww__win {
+  flex: 1;
+  overflow: hidden;
+  border: 2px solid $color-border;
+  border-radius: 14px;
+}
+
+.mww__win-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 90px;
+}
+
+.mww__win-foot {
+  padding: 8px 10px;
+  background: $color-bg-card;
+}
+
+.mww__win-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.mww__win-hint {
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.mww__ne {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: $color-text-3;
+}
+
+.mww__chip {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: $color-amber-light;
+}
+
+.mww__chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: $color-amber;
+}
+
+.mww__chip-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: $color-amber;
+}
+
+.mww__title {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: $color-ink;
+}
+
+.mww__desc {
+  margin-bottom: 24px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: $color-text-2;
+}
+
+.mww__opt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 58px;
+  margin-bottom: 10px;
+  padding: 0 16px;
+  border: 1.5px solid $color-border;
+  border-radius: 13px;
+  background: $color-bg-card;
+}
+
+.mww__opt--accent {
+  border-color: $color-accent;
+}
+
+.mww__opt-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.mww__opt--accent .mww__opt-label {
+  color: $color-accent;
+}
+
+.mww__opt-sub {
+  margin-top: 1px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: $color-accent;
+}

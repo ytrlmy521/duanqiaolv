@@ -1,0 +1,101 @@
+@import "../../styles/tokens.scss";
+
+.reshootl__card {
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.reshootl__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 15px;
+}
+
+.reshootl__row--div {
+  border-bottom: 1px solid $color-divider;
+}
+
+.reshootl__glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+
+.reshootl__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.reshootl__label {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.reshootl__meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.reshootl__code {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: $color-text-3;
+}
+
+.reshootl__dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: $color-text-4;
+}
+
+.reshootl__reason {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.reshootl__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid $color-border;
+  border-radius: 9px;
+  background: $color-bg-page;
+}
+
+.reshootl__btn-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.reshootl__note {
+  padding: 12px 15px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-bg-page;
+}
+
+.reshootl__note-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: $color-text-2;
+}

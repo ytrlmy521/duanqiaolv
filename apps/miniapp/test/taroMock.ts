@@ -2,6 +2,8 @@ const Taro = {
   request: jest.fn(),
   navigateTo: jest.fn(),
   redirectTo: jest.fn(),
+  reLaunch: jest.fn(),
+  navigateBack: jest.fn(),
   uploadFile: jest.fn(),
   requestPayment: jest.fn(),
   createCameraContext: jest.fn(() => ({

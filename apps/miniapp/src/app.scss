@@ -1,13 +1,308 @@
 @import "./styles/tokens.scss";
 
 page,
-body {
+view,
+text,
+button,
+input,
+textarea,
+image,
+navigator,
+scroll-view,
+swiper,
+swiper-item {
   margin: 0;
+  box-sizing: border-box;
+}
+
+page {
   background: $color-bg-page;
   color: $color-text-1;
   font-family: "Inter", "PingFang SC", sans-serif;
 }
 
-* {
-  box-sizing: border-box;
+// 测量数据 / 元信息使用等宽字体，营造工程仪表观感
+$font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
+
+.mono {
+  font-family: $font-mono;
+  font-feature-settings: "tnum";
+  letter-spacing: -0.01em;
+}
+
+// ── StatusBar ───────────────────────────────────────────────
+// 仅作原生状态栏的等高安全区占位（高度由组件按真机 statusBarHeight 内联设置）。
+.status-bar {
+  flex-shrink: 0;
+}
+
+// ── NavBar ──────────────────────────────────────────────────
+.nav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 48px;
+  padding: 0 16px;
+}
+
+.nav-bar__back {
+  position: absolute;
+  left: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.nav-bar__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.nav-bar__title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: $color-ink;
+}
+
+.nav-bar__sub {
+  margin-top: 1px;
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: $color-text-3;
+}
+
+.nav-bar__right {
+  position: absolute;
+  right: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.nav-bar--light .nav-bar__title {
+  color: #fff;
+}
+
+.nav-bar--light .nav-bar__sub {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+// ── ScoreBar ────────────────────────────────────────────────
+.score-bar {
+  flex: 1;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: $color-bg-sunk;
+}
+
+.score-bar__fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+.score-bar__fill--green {
+  background: $color-green;
+}
+
+.score-bar__fill--amber {
+  background: $color-amber;
+}
+
+.score-bar__fill--red {
+  background: $color-red;
+}
+
+// ── ConfBadge ───────────────────────────────────────────────
+.conf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.conf-badge__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+}
+
+.conf-badge__text {
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.conf-badge--high {
+  background: rgba(31, 157, 99, 0.1);
+  .conf-badge__dot {
+    background: $color-green;
+  }
+  .conf-badge__text {
+    color: $color-green;
+  }
+}
+
+.conf-badge--mid {
+  background: rgba(199, 119, 0, 0.1);
+  .conf-badge__dot {
+    background: $color-amber;
+  }
+  .conf-badge__text {
+    color: $color-amber;
+  }
+}
+
+.conf-badge--low {
+  background: rgba(220, 56, 56, 0.1);
+  .conf-badge__dot {
+    background: $color-red;
+  }
+  .conf-badge__text {
+    color: $color-red;
+  }
+}
+
+.conf-badge--light {
+  background: rgba(255, 255, 255, 0.18);
+  .conf-badge__dot {
+    background: #fff;
+  }
+  .conf-badge__text {
+    color: #fff;
+  }
+}
+
+// ── MetaLabel ───────────────────────────────────────────────
+.meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meta-label__tick {
+  width: 8px;
+  height: 1.5px;
+  background: $color-text-3;
+}
+
+.meta-label__text {
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: $color-text-3;
+}
+
+.meta-label--light {
+  .meta-label__tick {
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .meta-label__text {
+    color: rgba(255, 255, 255, 0.45);
+  }
+}
+
+.tier-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tier-badge--lg {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.tier-badge--excellent {
+  background: $color-ink;
+}
+
+.tier-badge--good {
+  background: $color-accent;
+}
+
+.tier-badge--fair {
+  background: $color-amber;
+}
+
+.tier-badge--poor {
+  background: $color-red;
+}
+
+.tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 9px;
+  height: 82px;
+  border-top: 1px solid $color-border;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.tab-bar__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: $color-text-3;
+}
+
+.tab-bar__item--active {
+  color: $color-accent;
+}
+
+.tab-bar__label {
+  font-size: 10px;
+  font-weight: 500;
+  color: currentColor;
+}
+
+.win-glyph {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2px;
+}
+
+.win-glyph__pane {
+  border: 1.5px solid $color-text-3;
+  background: transparent;
+}
+
+.win-glyph__pane--left-top {
+  border-radius: 3px 0 0 0;
+}
+
+.win-glyph__pane--right-top {
+  border-radius: 0 3px 0 0;
+}
+
+.win-glyph__pane--left-bottom {
+  border-radius: 0 0 0 3px;
+}
+
+.win-glyph__pane--right-bottom {
+  border-radius: 0 0 3px 0;
 }

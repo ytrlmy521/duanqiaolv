@@ -1,0 +1,88 @@
+@import "../../styles/tokens.scss";
+
+.authfail__thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 96px;
+  margin-bottom: 24px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #d9dde4, #c7ccd6);
+  border: 2px solid $color-red;
+  box-shadow: 0 0 0 4px rgba(220, 56, 56, 0.094);
+}
+
+.authfail__thumb-x {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: $color-red;
+  border: 2.5px solid #fff;
+}
+
+.authfail__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: $color-red-light;
+}
+
+.authfail__chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: $color-red;
+}
+
+.authfail__chip-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: $color-red;
+}
+
+.authfail__card {
+  width: 100%;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.authfail__card-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: $color-text-3;
+}
+
+.authfail__card-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  & + & {
+    margin-top: 8px;
+  }
+}
+
+.authfail__card-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-text-1;
+}

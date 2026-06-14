@@ -1,0 +1,209 @@
+@import "../../styles/tokens.scss";
+
+$qr-bg: #13151a;
+$qr-card: #1c1f25;
+
+.qreject {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: $qr-bg;
+}
+
+.qreject__statusbar {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 10px 20px 0;
+  flex-shrink: 0;
+}
+
+.qreject__time {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.qreject__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 18px;
+  flex-shrink: 0;
+}
+
+.qreject__top-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qreject__top-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.qreject__top-sub {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.qreject__top-spacer {
+  width: 24px;
+}
+
+.qreject__view {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.qreject__view-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #222428 0%, #16181d 100%);
+}
+
+.qreject__view-window {
+  opacity: 0.25;
+  transform: translateY(-4%);
+}
+
+.qreject__view-frame {
+  position: absolute;
+  inset: 12% 10%;
+  border: 2.5px solid $color-red;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(220, 56, 56, 0.25) inset;
+}
+
+.qreject__view-x {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qreject__view-x-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  background: rgba(220, 56, 56, 0.2);
+  border: 2px solid $color-red;
+}
+
+.qreject__card {
+  flex-shrink: 0;
+  padding: 16px 18px 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: $qr-card;
+}
+
+.qreject__card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.qreject__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: $color-red;
+}
+
+.qreject__card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.qreject__table {
+  overflow: hidden;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.qreject__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.qreject__row--div {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.qreject__row-label {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.qreject__row-val {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qreject__row-th {
+  width: 70px;
+  text-align: right;
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.qreject__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.qreject__ghost {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+}
+
+.qreject__ghost-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.qreject__cta {
+  display: flex;
+  flex: 1.6;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 48px;
+  border-radius: 12px;
+  background: $color-accent;
+  box-shadow: 0 4px 14px rgba(31, 111, 235, 0.4);
+}
+
+.qreject__cta-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}

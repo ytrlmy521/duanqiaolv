@@ -1,0 +1,120 @@
+@import "../../styles/tokens.scss";
+
+.nva__head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.nva__head-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: $color-green-light;
+}
+
+.nva__kicker {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $color-green;
+}
+
+.nva__head-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+.nva__diff {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid $color-border;
+  border-radius: 13px;
+  background: $color-bg-page;
+}
+
+.nva__diff-col {
+  flex: 1;
+  text-align: center;
+}
+
+.nva__diff-ver {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.nva__diff-ver--new {
+  font-weight: 700;
+  color: $color-green;
+}
+
+.nva__diff-score {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: $color-ink;
+}
+
+.nva__diff-score--old {
+  color: $color-text-3;
+}
+
+.nva__diff-badge {
+  display: flex;
+  justify-content: center;
+  margin-top: 5px;
+}
+
+.nva__diff-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.nva__diff-delta {
+  font-size: 10px;
+  font-weight: 700;
+  color: $color-green;
+}
+
+.nva__unlocked-head {
+  margin-bottom: 6px;
+}
+
+.nva__unlocked {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.nva__chip {
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: $color-green-light;
+  font-size: 11px;
+  font-weight: 700;
+  color: $color-green;
+}
+
+.nva__primary {
+  margin-bottom: 10px;
+}

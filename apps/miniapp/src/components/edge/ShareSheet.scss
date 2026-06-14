@@ -1,0 +1,96 @@
+@import "../../styles/tokens.scss";
+
+.share__head {
+  margin-bottom: 20px;
+}
+
+.share__title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: $color-ink;
+}
+
+.share__sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share__sub-text {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: $color-text-2;
+}
+
+.share__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.share__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.share__action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border: 1px solid $color-border;
+  background: $color-bg-page;
+  box-shadow: $shadow-soft;
+}
+
+.share__action-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  color: $color-text-2;
+}
+
+.share__copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-bg-page;
+}
+
+.share__copy-url {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+.share__copy-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: $color-ink;
+}
+
+.share__copy-btn-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.share__cancel {
+  margin-top: 16px;
+}

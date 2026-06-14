@@ -2,25 +2,167 @@
 
 .history-page {
   min-height: 100vh;
-  padding: $space-4;
+  padding-bottom: 100px;
   background: $color-bg-page;
 }
 
-.history-page__stats,
-.history-page__item {
-  margin-bottom: $space-3;
-  padding: $space-4;
-  border-radius: $radius-lg;
+// ── 聚合摘要条 ──────────────────────────────────────────
+.history-page__stats {
+  display: flex;
+  align-items: center;
+  margin: 6px 16px 16px;
+  padding: 14px 18px;
+  border: 1px solid $color-border;
+  border-radius: 14px;
   background: $color-bg-card;
+  box-shadow: $shadow-soft;
 }
 
+.history-page__stat {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+.history-page__stat-div {
+  width: 1px;
+  height: 30px;
+  margin: 0 14px;
+  background: $color-border;
+}
+
+.history-page__stat-body {
+  flex: 1;
+}
+
+.history-page__stat-num-row {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.history-page__stat-num {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: $color-ink;
+}
+
+.history-page__stat-unit {
+  font-size: 10px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+.history-page__stat-label {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+// ── 筛选芯片 ────────────────────────────────────────────
 .history-page__filters {
   display: flex;
-  gap: $space-2;
-  margin-bottom: $space-3;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.history-page__filter {
+  padding: 6px 13px;
+  border: 1px solid $color-border;
+  border-radius: 9px;
+  background: $color-bg-card;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: $color-text-2;
 }
 
 .history-page__filter--active {
-  color: #fff;
+  border-color: $color-ink;
   background: $color-ink;
+  font-weight: 600;
+  color: #fff;
+}
+
+// ── 列表 ────────────────────────────────────────────────
+.history-page__list {
+  padding: 0 16px;
+}
+
+.history-page__list-head {
+  margin-bottom: 11px;
+}
+
+.history-page__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 11px;
+  padding: 14px;
+  border: 1px solid $color-border;
+  border-radius: 15px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.history-page__score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 13px;
+}
+
+.history-page__score-num {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.history-page__score-tier {
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.history-page__item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-page__item-name {
+  margin-bottom: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.history-page__item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-page__item-date {
+  font-size: 11px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.history-page__item-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: $color-text-4;
+}
+
+.history-page__item-imgs {
+  font-size: 11px;
+  font-weight: 500;
+  color: $color-text-3;
 }

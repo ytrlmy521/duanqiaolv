@@ -2,32 +2,297 @@
 
 .upload-page {
   min-height: 100vh;
-  padding: $space-4;
+  padding-bottom: 28px;
   background: $color-bg-page;
 }
 
-.upload-page__banner,
-.upload-page__dropzone,
-.upload-page__item,
-.upload-page__dims,
-.upload-page__cta {
-  margin-bottom: $space-3;
-  padding: $space-4;
-  border-radius: $radius-lg;
+.upload-page__nav-right {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: $color-accent;
 }
 
+// ── 说明 banner ─────────────────────────────────────────
 .upload-page__banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 6px 16px 14px;
+  padding: 13px 15px;
+  border: 1px solid rgba(31, 111, 235, 0.13);
+  border-radius: 14px;
   background: $color-accent-light;
 }
 
-.upload-page__dropzone,
-.upload-page__item,
-.upload-page__dims {
+.upload-page__banner-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(31, 111, 235, 0.09);
+}
+
+.upload-page__banner-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $color-accent-dark;
+}
+
+.upload-page__banner-desc {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(31, 111, 235, 0.8);
+}
+
+// ── 拖放区 ──────────────────────────────────────────────
+.upload-page__dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 16px 14px;
+  padding: 18px 20px;
+  min-height: 88px;
+  border: 1.5px dashed $color-border-strong;
+  border-radius: 16px;
+}
+
+.upload-page__dropzone-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: $color-bg-sunk;
+}
+
+.upload-page__dropzone-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.upload-page__dropzone-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: $color-text-3;
+}
+
+// ── 已上传列表 ──────────────────────────────────────────
+.upload-page__list {
+  padding: 0 16px;
+}
+
+.upload-page__list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+}
+
+.upload-page__add {
+  font-size: 12px;
+  font-weight: 500;
+  color: $color-accent;
+}
+
+.upload-page__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-radius: 13px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.upload-page__thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #d9dde4, #c7ccd6);
+}
+
+.upload-page__thumb-idx {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(13, 17, 23, 0.5);
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.upload-page__item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.upload-page__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: $color-bg-sunk;
+}
+
+.upload-page__badge--ok {
+  background: $color-accent-light;
+}
+
+.upload-page__badge-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 6px;
+  background: $color-accent;
+}
+
+.upload-page__badge-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: $color-text-3;
+  animation: upload-pulse 1.2s infinite;
+}
+
+@keyframes upload-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.upload-page__badge-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: $color-text-3;
+}
+
+.upload-page__badge--ok .upload-page__badge-text {
+  color: $color-accent;
+}
+
+.upload-page__item-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.upload-page__dim-chip {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: $color-green-light;
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-green;
+}
+
+.upload-page__item-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+// ── 可评测 / 锁定面板 ───────────────────────────────────
+.upload-page__coverage {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid $color-border;
+  border-radius: 13px;
   background: $color-bg-card;
 }
 
+.upload-page__coverage-head {
+  margin-bottom: 10px;
+}
+
+.upload-page__coverage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  & + & {
+    margin-top: 10px;
+  }
+}
+
+.upload-page__cov-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.upload-page__cov-chip--on {
+  background: $color-green-light;
+  color: $color-green;
+}
+
+.upload-page__cov-chip--off {
+  background: $color-bg-sunk;
+  color: $color-text-3;
+}
+
+// ── 底部 CTA ────────────────────────────────────────────
+.upload-page__footer {
+  padding: 12px 16px 0;
+}
+
 .upload-page__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 52px;
+  border-radius: 14px;
   background: $color-ink;
+  box-shadow: $shadow-card;
+}
+
+.upload-page__cta-text {
+  font-size: 15.5px;
+  font-weight: 600;
   color: #fff;
-  text-align: center;
+}
+
+.upload-page__switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 13px;
+}
+
+.upload-page__switch-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+.upload-page__switch-sub {
+  font-size: 12px;
+  color: $color-text-3;
 }

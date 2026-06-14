@@ -2,14 +2,102 @@
 
 .measuring {
   min-height: 100vh;
-  padding: $space-5;
   background: $color-bg-page;
-  text-align: center;
 }
 
+.measuring__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 36px 60px;
+}
+
+// ── 扫描取景 ────────────────────────────────────────────
+.measuring__scan {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin-bottom: 30px;
+}
+
+.measuring__scan-line {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, $color-accent, transparent);
+  box-shadow: 0 0 12px $color-accent;
+  animation: measuring-scan 2s ease-in-out infinite;
+}
+
+@keyframes measuring-scan {
+  0% { top: 20px; }
+  50% { top: 128px; }
+  100% { top: 20px; }
+}
+
+// ── 文案 ────────────────────────────────────────────────
+.measuring__meta {
+  margin-bottom: 12px;
+}
+
+.measuring__title {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  text-align: center;
+  color: $color-ink;
+}
+
+.measuring__eta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 30px;
+}
+
+.measuring__eta-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+.measuring__eta-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+// ── 进度 ────────────────────────────────────────────────
 .measuring__progress {
+  width: 100%;
+  margin-bottom: 26px;
+}
+
+.measuring__progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.measuring__progress-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: $color-text-2;
+}
+
+.measuring__progress-pct {
+  font-size: 13px;
+  font-weight: 700;
+  color: $color-accent;
+}
+
+.measuring__progress-track {
   height: 6px;
-  margin: $space-4 0;
   border-radius: 3px;
   overflow: hidden;
   background: $color-bg-sunk;
@@ -17,5 +105,60 @@
 
 .measuring__progress-fill {
   height: 100%;
+  border-radius: 3px;
   background: $color-accent;
+  transition: width 0.4s ease;
+}
+
+// ── 维度芯片 ────────────────────────────────────────────
+.measuring__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.measuring__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid $color-border;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.measuring__chip-text {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.measuring__chip--done {
+  background: $color-bg-card;
+  .measuring__chip-text { color: $color-text-1; }
+}
+
+.measuring__chip--active {
+  background: $color-accent-light;
+  border-color: rgba(31, 111, 235, 0.27);
+  .measuring__chip-text { color: $color-accent; }
+}
+
+.measuring__chip--pending {
+  background: $color-bg-sunk;
+  .measuring__chip-text { color: $color-text-4; }
+}
+
+.measuring__chip-pulse {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: $color-accent;
+  animation: measuring-pulse 1.1s infinite;
+}
+
+@keyframes measuring-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }

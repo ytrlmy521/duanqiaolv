@@ -1,0 +1,228 @@
+@import "../../styles/tokens.scss";
+
+.report-full {
+  min-height: 100vh;
+  padding-bottom: 100px;
+  background: $color-bg-card;
+}
+
+// ── Hero ────────────────────────────────────────────────
+.report-full__hero {
+  padding: 12px 24px 20px;
+}
+
+.report-full__hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.report-full__score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.report-full__score {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -3px;
+  line-height: 0.9;
+  color: $color-ink;
+}
+
+.report-full__score-total {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  color: $color-text-3;
+}
+
+.report-full__badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+
+.report-full__conf {
+  margin-top: 8px;
+}
+
+// ── 精度刻度条 ──────────────────────────────────────────
+.report-full__scale {
+  position: relative;
+  margin-top: 22px;
+}
+
+.report-full__scale-bar {
+  position: relative;
+  display: flex;
+  overflow: visible;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.report-full__scale-seg {
+  height: 8px;
+
+  &:first-child {
+    border-top-left-radius: 4px;
+    border-bottom-left-radius: 4px;
+  }
+
+  &:last-child {
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+}
+
+.report-full__scale-marker {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: $color-ink;
+}
+
+.report-full__scale-marks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.report-full__scale-mark {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: $color-text-3;
+}
+
+// ── 结论卡 ──────────────────────────────────────────────
+.report-full__conclusion {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 18px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: $color-bg-page;
+}
+
+.report-full__conclusion-bar {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 4px;
+  border-radius: 2px;
+  background: $color-accent;
+}
+
+.report-full__conclusion-text {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: $color-text-1;
+}
+
+.report-full__conclusion-aux {
+  display: block;
+  margin-top: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+// ── 分项明细 ────────────────────────────────────────────
+.report-full__dims {
+  padding: 0 16px;
+}
+
+.report-full__dims-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.report-full__legend {
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.report-full__list {
+  overflow: hidden;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.report-full__item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 15px;
+  border-bottom: 1px solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.report-full__item-label {
+  flex-shrink: 0;
+  width: 60px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: $color-text-1;
+}
+
+.report-full__item-score {
+  width: 24px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.report-full__item-abstain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-full__item-dashed {
+  flex: 1;
+  height: 6px;
+  border: 1px dashed $color-border-strong;
+  border-radius: 3px;
+}
+
+.report-full__item-pend {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: $color-amber;
+}
+
+// ── CTA ─────────────────────────────────────────────────
+.report-full__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  margin-top: 14px;
+  border-radius: 14px;
+  background: $color-ink;
+}
+
+.report-full__cta-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}

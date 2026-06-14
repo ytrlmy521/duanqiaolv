@@ -1,0 +1,128 @@
+@import "../../styles/tokens.scss";
+
+.unassess {
+  min-height: 100vh;
+  padding-bottom: 100px;
+  background: $color-bg-page;
+}
+
+.unassess__body {
+  padding: 10px 20px;
+}
+
+.unassess__hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 18px 16px;
+  border: 1px solid $color-border;
+  border-radius: 16px;
+  background: $color-bg-card;
+  box-shadow: $shadow-card;
+}
+
+.unassess__hero-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border: 1.5px dashed $color-border-strong;
+  border-radius: 16px;
+  background: $color-bg-sunk;
+}
+
+.unassess__hero-dash {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.unassess__hero-meta {
+  margin-bottom: 6px;
+}
+
+.unassess__hero-title {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.unassess__hero-desc {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: $color-text-2;
+}
+
+.unassess__explain {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border: 1px solid rgba(199, 119, 0, 0.16);
+  border-radius: 13px;
+  background: $color-amber-light;
+}
+
+.unassess__explain-text {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: #78350f;
+}
+
+.unassess__list-head {
+  margin-bottom: 10px;
+}
+
+.unassess__list {
+  overflow: hidden;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+}
+
+.unassess__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 15px;
+}
+
+.unassess__row--div {
+  border-bottom: 1px solid $color-divider;
+}
+
+.unassess__row-label {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 400;
+  color: $color-text-3;
+}
+
+.unassess__row-bar {
+  flex: 2;
+  height: 5px;
+  border: 1px dashed $color-border;
+  border-radius: 3px;
+}
+
+.unassess__row-tag {
+  width: 36px;
+  text-align: right;
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-text-4;
+}
+
+.unassess__footer {
+  padding: 10px 16px 0;
+}

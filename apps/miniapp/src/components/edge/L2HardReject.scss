@@ -1,0 +1,190 @@
+@import "../../styles/tokens.scss";
+
+$l2-bg: #13151a;
+
+.l2reject {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: $l2-bg;
+}
+
+.l2reject__statusbar {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 10px 20px 0;
+}
+
+.l2reject__time {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.l2reject__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+}
+
+.l2reject__nav-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.l2reject__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28px;
+}
+
+.l2reject__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 20px;
+  border-radius: 22px;
+  background: rgba(220, 56, 56, 0.15);
+  border: 1.5px solid rgba(220, 56, 56, 0.4);
+}
+
+.l2reject__kicker {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: $color-red;
+}
+
+.l2reject__title {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  text-align: center;
+  color: #fff;
+}
+
+.l2reject__desc {
+  margin-bottom: 28px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.7;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.l2reject__table {
+  width: 100%;
+  overflow: hidden;
+  margin-bottom: 28px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.l2reject__thead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.l2reject__thead-l,
+.l2reject__thead-r {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.l2reject__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+
+.l2reject__row--div {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.l2reject__row-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.l2reject__row-code {
+  margin-left: 8px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.l2reject__row-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: $color-red;
+}
+
+.l2reject__actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.l2reject__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border-radius: 14px;
+  background: $color-accent;
+  box-shadow: 0 6px 14px rgba(31, 111, 235, 0.4);
+}
+
+.l2reject__cta-text {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.l2reject__ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+}
+
+.l2reject__ghost-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.l2reject__cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+}
+
+.l2reject__cancel-text {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.35);
+}

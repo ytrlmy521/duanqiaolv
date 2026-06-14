@@ -1,0 +1,44 @@
+@import "../../styles/tokens.scss";
+
+.dprivacy__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 20px;
+  border-radius: 22px;
+  background: $color-green-light;
+}
+
+.dprivacy__card {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.dprivacy__card-head {
+  padding: 11px 16px;
+  border-bottom: 1px solid $color-border;
+  background: $color-bg-page;
+}
+
+.dprivacy__row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
+}
+
+.dprivacy__row--div {
+  border-bottom: 1px solid $color-divider;
+}
+
+.dprivacy__row-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-text-1;
+}

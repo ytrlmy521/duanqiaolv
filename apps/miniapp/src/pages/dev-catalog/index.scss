@@ -1,0 +1,116 @@
+@import "../../styles/tokens.scss";
+
+.dc {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: $color-bg-page;
+}
+
+.dc-head {
+  padding: 12px 20px 14px;
+  border-bottom: 1px solid $color-border;
+  background: $color-bg-card;
+  flex-shrink: 0;
+}
+
+.dc-head-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+.dc-head-sub {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: $color-text-3;
+}
+
+.dc-scroll {
+  flex: 1;
+  overflow: hidden;
+}
+
+.dc-group {
+  padding: 0 0 4px;
+}
+
+.dc-group-label {
+  padding: 14px 20px 8px;
+  border-left: 3px solid $color-accent;
+  margin: 8px 0 0;
+  background: $color-bg-page;
+}
+
+.dc-group-label-text {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: $color-text-2;
+}
+
+.dc-row {
+  display: flex;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid $color-divider;
+  background: $color-bg-card;
+  gap: 10px;
+}
+
+.dc-row-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: $color-text-1;
+}
+
+.dc-row-id {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: $color-text-4;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.dc-row-arrow {
+  font-size: 18px;
+  font-weight: 300;
+  color: $color-text-3;
+}
+
+// 预览页
+.dc-preview {
+  min-height: 100vh;
+  background: $color-bg-page;
+}
+
+.dc-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: $color-bg-card;
+  border-bottom: 1px solid $color-border;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.dc-back-arrow {
+  font-size: 20px;
+  font-weight: 400;
+  color: $color-accent;
+}
+
+.dc-back-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: $color-accent;
+}
+
+.dc-preview-frame {
+  min-height: 100vh;
+}

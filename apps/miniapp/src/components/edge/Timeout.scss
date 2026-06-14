@@ -1,0 +1,33 @@
+@import "../../styles/tokens.scss";
+
+.timeout__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 22px;
+  border-radius: 22px;
+  border: 1px solid rgba(199, 119, 0, 0.25);
+  background: $color-amber-light;
+}
+
+.timeout__card {
+  width: 100%;
+  margin-bottom: 28px;
+  padding: 12px 15px;
+  border: 1px solid $color-border;
+  border-radius: 13px;
+  background: $color-bg-card;
+}
+
+.timeout__kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+
+.timeout__kv--div {
+  border-bottom: 1px solid $color-divider;
+}

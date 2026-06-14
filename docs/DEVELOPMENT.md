@@ -90,6 +90,7 @@ cd services/cv && uv run uvicorn app.main:app --port 8000
 
 # 前端（Node 22 / npm）
 cd apps/miniapp && npm install && npm test
+cd apps/miniapp && npm run dev:weapp        # 开发期 watch，持续输出到 dist/
 cd apps/miniapp && npm run build:weapp        # 生成可导入的小程序产物到 dist/
 # 微信开发者工具导入 apps/miniapp/dist
 

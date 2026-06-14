@@ -1,0 +1,113 @@
+@import "../../styles/tokens.scss";
+
+.payres__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 22px;
+  border-radius: 22px;
+  background: $color-green-light;
+}
+
+.payres__title {
+  margin-bottom: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: $color-ink;
+}
+
+.payres__amount {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.payres__amount-sign {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+.payres__amount-num {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: $color-ink;
+}
+
+.payres__sub {
+  margin-bottom: 28px;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+  color: $color-text-2;
+}
+
+.payres__card {
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid $color-border;
+  border-radius: 16px;
+  background: $color-bg-card;
+  box-shadow: $shadow-card;
+}
+
+.payres__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.payres__card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.payres__card-tag {
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: $color-green-light;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: $color-green;
+}
+
+.payres__card-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.payres__card-num-val {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  color: $color-ink;
+}
+
+.payres__card-num-unit {
+  font-size: 16px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+.payres__card-bar {
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: $color-bg-sunk;
+}
+
+.payres__card-bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: $color-green;
+}

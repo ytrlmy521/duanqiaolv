@@ -1,0 +1,128 @@
+@import "../../styles/tokens.scss";
+
+.queued__illus {
+  position: relative;
+  margin-bottom: 28px;
+}
+
+.queued__dots {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.queued__dot {
+  border-radius: 50%;
+  background: $color-border;
+}
+
+.queued__dot--me {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: $color-accent;
+}
+
+.queued__dot-text {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.queued__dot--1 {
+  width: 16px;
+  height: 16px;
+  opacity: 0.82;
+}
+
+.queued__dot--2 {
+  width: 16px;
+  height: 16px;
+  opacity: 0.64;
+}
+
+.queued__dot--3 {
+  width: 16px;
+  height: 16px;
+  opacity: 0.46;
+}
+
+.queued__badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  padding: 4px 10px;
+  border: 1px solid rgba(31, 111, 235, 0.27);
+  border-radius: 10px;
+  background: $color-accent-light;
+}
+
+.queued__badge-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: $color-accent;
+}
+
+.queued__eta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.queued__eta-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+.queued__eta-value {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: $color-ink;
+}
+
+.queued__bar {
+  width: 100%;
+  height: 5px;
+  margin-bottom: 26px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: $color-bg-sunk;
+}
+
+.queued__bar-fill {
+  width: 35%;
+  height: 100%;
+  border-radius: 3px;
+  background: $color-accent;
+  animation: queued-bar 1.6s ease-in-out infinite;
+}
+
+// 起止帧一致、位移限定在轨道内，避免循环跳变与离屏大面积重绘造成的闪烁
+@keyframes queued-bar {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(185%); }
+}
+
+.queued__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+}
+
+.queued__info-text {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: $color-text-2;
+}

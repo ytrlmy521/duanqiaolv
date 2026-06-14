@@ -10,16 +10,10 @@ export default defineAppConfig({
     "pages/report/index",
     "pages/report-detail/index",
     "pages/history/index",
-    "pages/reshoot/index"
+    "pages/reshoot/index",
+    "pages/dev-catalog/index"
   ],
   window: {
     navigationStyle: "custom"
-  },
-  tabBar: {
-    custom: false,
-    list: [
-      { pagePath: "pages/home/index", text: "首页" },
-      { pagePath: "pages/history/index", text: "记录" }
-    ]
   }
 });

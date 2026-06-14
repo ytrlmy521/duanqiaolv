@@ -25,6 +25,7 @@
     "@tarojs/plugin-platform-weapp": "3.6.34",
     "@tarojs/shared": "^3.6.34",
     "@tarojs/webpack5-runner": "3.6.34",
+    "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.0.1",
     "@types/jest": "^29.5.13",

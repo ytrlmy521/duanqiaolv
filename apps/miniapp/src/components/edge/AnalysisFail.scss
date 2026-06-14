@@ -1,0 +1,27 @@
+@import "../../styles/tokens.scss";
+
+.afail__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 24px;
+  border-radius: 22px;
+  border: 1px solid $color-border;
+  background: $color-bg-card;
+  box-shadow: $shadow-card;
+}
+
+.afail__card {
+  width: 100%;
+  margin-bottom: 28px;
+  padding: 12px 15px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-bg-card;
+}
+
+.afail__card-head {
+  margin-bottom: 9px;
+}

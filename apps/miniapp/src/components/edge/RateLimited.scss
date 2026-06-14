@@ -1,0 +1,64 @@
+@import "../../styles/tokens.scss";
+
+.rl__head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.rl__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: $color-amber-light;
+}
+
+.rl__count {
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-page;
+  text-align: center;
+}
+
+.rl__count-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: $color-text-3;
+}
+
+.rl__count-time {
+  display: block;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  color: $color-amber;
+}
+
+.rl__info {
+  margin-bottom: 20px;
+  padding: 11px 14px;
+  border: 1px solid $color-border;
+  border-radius: 11px;
+  background: $color-bg-card;
+}
+
+.rl__info-text {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: $color-text-2;
+}
+
+.rl__primary {
+  margin-bottom: 10px;
+}

@@ -1,12 +1,221 @@
-.report-detail {
+@import "../../styles/tokens.scss";
+
+.rd {
   min-height: 100vh;
-  padding: 16px;
-  background: #f2f3f5;
+  padding-bottom: 20px;
+  background: $color-bg-page;
 }
 
-.report-detail__card {
-  margin-bottom: 16px;
-  padding: 16px;
-  background: #fff;
+.rd__intro {
+  padding: 6px 20px;
+}
+
+.rd__list {
+  padding: 10px 16px 20px;
+}
+
+// ── 评分卡 ──────────────────────────────────────────────
+.rd__card {
+  overflow: hidden;
+  margin-bottom: 14px;
+  border: 1px solid $color-border;
   border-radius: 16px;
+  background: $color-bg-card;
+  box-shadow: $shadow-card;
+}
+
+.rd__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px 11px;
+}
+
+.rd__card-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rd__card-code {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: $color-text-3;
+}
+
+.rd__card-label {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+.rd__card-score {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.rd__card-score-num {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.rd__card-score-total {
+  font-size: 11px;
+  font-weight: 500;
+  color: $color-text-4;
+}
+
+.rd__card-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 13px;
+}
+
+// ── 测量数据行 ──────────────────────────────────────────
+.rd__metrics {
+  display: flex;
+  gap: 8px;
+  margin: 13px 16px 0;
+}
+
+.rd__metric {
+  flex: 1;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: $color-bg-page;
+}
+
+.rd__metric-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: $color-text-3;
+}
+
+.rd__metric-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+.rd__metric-bench {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+// ── 结论 ────────────────────────────────────────────────
+.rd__conclusion {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin: 13px 16px 16px;
+}
+
+.rd__conclusion-bar {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 4px;
+  border-radius: 2px;
+  opacity: 0.5;
+}
+
+.rd__conclusion-text {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.65;
+  color: $color-text-1;
+}
+
+// ── 弃权卡 ──────────────────────────────────────────────
+.rd__abstain {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1.5px dashed $color-border-strong;
+  border-radius: 16px;
+  background: $color-bg-card;
+}
+
+.rd__abstain-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.rd__abstain-label {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: $color-text-2;
+}
+
+.rd__abstain-tag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: $color-amber-light;
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-amber;
+}
+
+.rd__abstain-body {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  margin-bottom: 13px;
+}
+
+.rd__abstain-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: $color-amber-light;
+}
+
+.rd__abstain-reason {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.65;
+  color: $color-text-2;
+}
+
+.rd__abstain-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  border-radius: 10px;
+  background: $color-accent;
+}
+
+.rd__abstain-cta-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+}
+
+// ── 展开其余维度 ────────────────────────────────────────
+.rd__more {
+  padding: 2px 0 6px;
+  text-align: center;
+}
+
+.rd__more-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-accent;
 }

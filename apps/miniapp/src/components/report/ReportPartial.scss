@@ -1,0 +1,188 @@
+@import "../../styles/tokens.scss";
+
+.report-partial {
+  min-height: 100vh;
+  padding-bottom: 100px;
+  background: $color-bg-card;
+}
+
+// ── 锁定总分 hero ───────────────────────────────────────
+.report-partial__hero {
+  padding: 14px 20px 18px;
+}
+
+.report-partial__lock-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 7px 0 14px;
+}
+
+.report-partial__lock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border: 1.5px dashed $color-border-strong;
+  border-radius: 16px;
+  background: $color-bg-sunk;
+}
+
+.report-partial__lock-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: $color-text-3;
+}
+
+.report-partial__lock-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: $color-ink;
+}
+
+.report-partial__lock-desc {
+  display: block;
+  margin-top: 5px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: $color-text-2;
+}
+
+// ── 解锁 CTA ────────────────────────────────────────────
+.report-partial__unlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: $color-ink;
+}
+
+.report-partial__unlock-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.report-partial__unlock-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.report-partial__unlock-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: $color-accent;
+}
+
+// ── 维度列表 ────────────────────────────────────────────
+.report-partial__section {
+  padding: 0 16px;
+
+  & + & {
+    margin-top: 12px;
+  }
+}
+
+.report-partial__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.report-partial__legend {
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.report-partial__list {
+  overflow: hidden;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.report-partial__item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 15px;
+  border-bottom: 1px solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.report-partial__item-label {
+  flex-shrink: 0;
+  width: 68px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: $color-text-1;
+}
+
+.report-partial__item-score {
+  width: 24px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// ── 待补拍维度 ──────────────────────────────────────────
+.report-partial__locked {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 15px;
+  border-bottom: 1px solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.report-partial__locked-label {
+  flex-shrink: 0;
+  width: 68px;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: $color-text-3;
+}
+
+.report-partial__locked-bar {
+  flex: 1;
+  height: 6px;
+  border: 1px dashed $color-border;
+  border-radius: 3px;
+}
+
+.report-partial__locked-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: $color-bg-page;
+}
+
+.report-partial__locked-tag-text {
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-text-3;
+}

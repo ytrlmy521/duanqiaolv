@@ -1,0 +1,83 @@
+@import "../../styles/tokens.scss";
+
+.guest__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: $color-amber-light;
+}
+
+.guest__table {
+  overflow: hidden;
+  margin-bottom: 18px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-bg-page;
+}
+
+.guest__thead {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  background: $color-bg-card;
+  border-bottom: 1px solid $color-border;
+}
+
+.guest__col-name {
+  flex: 1;
+}
+
+.guest__th {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.guest__th--guest {
+  width: 46px;
+  color: $color-text-3;
+}
+
+.guest__th--login {
+  width: 60px;
+  color: $color-ink;
+}
+
+.guest__row {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+}
+
+.guest__row--div {
+  border-bottom: 1px solid $color-divider;
+}
+
+.guest__row-name {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: $color-text-1;
+}
+
+.guest__cell {
+  display: flex;
+  justify-content: center;
+}
+
+.guest__cell--guest {
+  width: 46px;
+}
+
+.guest__cell--login {
+  width: 60px;
+}
+
+.guest__primary {
+  margin-bottom: 10px;
+}

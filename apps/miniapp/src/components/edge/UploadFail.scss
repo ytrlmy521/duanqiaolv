@@ -1,0 +1,128 @@
+@import "../../styles/tokens.scss";
+
+.ufail__banner {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  padding: 13px 15px;
+  border: 1px solid rgba(220, 56, 56, 0.16);
+  border-radius: 13px;
+  background: $color-red-light;
+}
+
+.ufail__banner-title {
+  margin-bottom: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $color-red;
+}
+
+.ufail__banner-desc {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: $color-text-2;
+}
+
+.ufail__head {
+  margin-bottom: 12px;
+}
+
+.ufail__card {
+  margin-bottom: 10px;
+  padding: 13px 14px;
+  border: 1px solid $color-border;
+  border-radius: 13px;
+  background: $color-bg-card;
+  box-shadow: $shadow-soft;
+}
+
+.ufail__card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ufail__file-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: $color-bg-sunk;
+}
+
+.ufail__file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ufail__file-name {
+  display: block;
+  margin-bottom: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.ufail__file-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ufail__file-error {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: $color-red-light;
+  font-size: 10px;
+  font-weight: 600;
+  color: $color-red;
+}
+
+.ufail__file-size {
+  font-size: 10px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+.ufail__card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ufail__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-radius: 9px;
+}
+
+.ufail__btn--ghost {
+  flex: 1;
+  border: 1px solid $color-border;
+}
+
+.ufail__btn--accent {
+  flex: 1.2;
+  background: $color-accent;
+}
+
+.ufail__btn-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+.ufail__btn-text--accent {
+  font-weight: 600;
+  color: #fff;
+}

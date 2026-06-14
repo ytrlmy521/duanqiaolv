@@ -33,6 +33,9 @@
   <script type="text/babel" src="wj-common.jsx"></script>
   <script type="text/babel" src="wj-screens-a.jsx"></script>
   <script type="text/babel" src="wj-screens-b.jsx"></script>
+  <script type="text/babel" src="wj-screens-c.jsx"></script>
+  <script type="text/babel" src="wj-screens-d.jsx"></script>
+  <script type="text/babel" src="wj-screens-e.jsx"></script>
 
   <script type="text/babel">
     const { DesignCanvas, DCSection, DCArtboard } = window;
@@ -42,6 +45,14 @@
         Screen1Home, Screen2Collect, Screen3Capture, Screen4Loading,
         Screen5Report, Screen6ReportDetail, Screen7History, Screen8Reshoot,
         Screen2bUpload, Screen5bPartialReport,
+        Screen_LoginSheet, Screen_QuotaExhausted, Screen_QualityReject,
+        Screen_AuthFail, Screen_AnalysisFail, Screen_ShareSheet, Screen_DeleteConfirm,
+        Screen_GuestLimits, Screen_DataMigration, Screen_UploadFail, Screen_LowConfAngle,
+        Screen_MultiPickBest, Screen_ImgSlotAction, Screen_L2HardReject, Screen_ReshootList,
+        Screen_MultiWindowWarn, Screen_Disclaimer, Screen_EvidenceLoadFail,
+        Screen_Queued, Screen_Timeout, Screen_ServiceDown, Screen_StateResume,
+        Screen_UnassessableReport, Screen_RenameRecord, Screen_DeletePrivacy,
+        Screen_NewVersionAlert, Screen_PurchasePackage, Screen_PaymentResult, Screen_RateLimited,
       } = window;
 
       return (
@@ -83,6 +94,58 @@
             <DCArtboard id="s8-reshoot" label="⑩ 补全检测（正向解锁激励）" width={375} height={812}>
               <Screen8Reshoot />
             </DCArtboard>
+          </DCSection>
+
+          <DCSection id="edge-states" title="边缘状态与弹层" subtitle="登录 · 配额 · 质检打回 · 真实性 · 失败重试 · 分享 · 删除">
+            <DCArtboard id="e1-login" label="⑪ 登录弹层" width={375} height={812}>
+              <Screen_LoginSheet />
+            </DCArtboard>
+            <DCArtboard id="e2-quota" label="⑫ 配额不足" width={375} height={812}>
+              <Screen_QuotaExhausted />
+            </DCArtboard>
+            <DCArtboard id="e3-reject" label="⑬ 质检打回（全屏）" width={375} height={812}>
+              <Screen_QualityReject />
+            </DCArtboard>
+            <DCArtboard id="e4-auth" label="⑭ 真实性验证失败" width={375} height={812}>
+              <Screen_AuthFail />
+            </DCArtboard>
+            <DCArtboard id="e5-fail" label="⑮ 评测失败重试" width={375} height={812}>
+              <Screen_AnalysisFail />
+            </DCArtboard>
+            <DCArtboard id="e6-share" label="⑯ 分享导出弹层" width={375} height={812}>
+              <Screen_ShareSheet />
+            </DCArtboard>
+            <DCArtboard id="e7-delete" label="⑰ 删除确认弹层" width={375} height={812}>
+              <Screen_DeleteConfirm />
+            </DCArtboard>
+          </DCSection>
+
+          <DCSection id="edge-d" title="账户 · 上传 · 质检边缘态" subtitle="游客限制 · 数据迁移 · 上传失败 · 低置信 · 择优 · L2硬打回 · 重拍清单 · 非同窗 · 免责 · 证据加载失败">
+            <DCArtboard id="d1" label="设备态说明（游客 vs 登录）" width={375} height={812}><Screen_GuestLimits /></DCArtboard>
+            <DCArtboard id="d2" label="登录后数据迁移提示" width={375} height={812}><Screen_DataMigration /></DCArtboard>
+            <DCArtboard id="d3" label="上传失败（逐文件错误）" width={375} height={812}><Screen_UploadFail /></DCArtboard>
+            <DCArtboard id="d4" label="识别低置信 · 手动指认图位" width={375} height={812}><Screen_LowConfAngle /></DCArtboard>
+            <DCArtboard id="d5" label="同图位多图择优明细" width={375} height={812}><Screen_MultiPickBest /></DCArtboard>
+            <DCArtboard id="d6" label="图片删除 / 替换确认" width={375} height={812}><Screen_ImgSlotAction /></DCArtboard>
+            <DCArtboard id="d7" label="L2 硬打回（全部图位不达标）" width={375} height={812}><Screen_L2HardReject /></DCArtboard>
+            <DCArtboard id="d8" label="逐图位重拍清单" width={375} height={812}><Screen_ReshootList /></DCArtboard>
+            <DCArtboard id="d9" label="多图非同窗提示" width={375} height={812}><Screen_MultiWindowWarn /></DCArtboard>
+            <DCArtboard id="d10" label="免责声明 / 使用须知" width={375} height={812}><Screen_Disclaimer /></DCArtboard>
+            <DCArtboard id="d11" label="证据图片加载失败" width={375} height={860}><Screen_EvidenceLoadFail /></DCArtboard>
+          </DCSection>
+
+          <DCSection id="edge-e" title="系统 · 报告 · 历史 · 支付边缘态" subtitle="排队 · 超时 · 维护 · 状态恢复 · 不可鉴定 · 重命名 · 隐私清理 · 新版本 · 购买 · 支付 · 限流">
+            <DCArtboard id="e1" label="排队中（后台任务等待）" width={375} height={812}><Screen_Queued /></DCArtboard>
+            <DCArtboard id="e2" label="超时失败" width={375} height={812}><Screen_Timeout /></DCArtboard>
+            <DCArtboard id="e3" label="服务维护 / 模型不可用" width={375} height={812}><Screen_ServiceDown /></DCArtboard>
+            <DCArtboard id="e4" label="状态不回退说明（返回中途任务）" width={375} height={812}><Screen_StateResume /></DCArtboard>
+            <DCArtboard id="e5" label="不可鉴定报告（全维度弃权）" width={375} height={812}><Screen_UnassessableReport /></DCArtboard>
+            <DCArtboard id="e6" label="重命名记录" width={375} height={812}><Screen_RenameRecord /></DCArtboard>
+            <DCArtboard id="e7" label="删除后隐私清理提示" width={375} height={812}><Screen_DeletePrivacy /></DCArtboard>
+            <DCArtboard id="e8" label="补全后新版本报告提示" width={375} height={812}><Screen_NewVersionAlert /></DCArtboard>
+            <DCArtboard id="e9" label="购买次数包" width={375} height={812}><Screen_PurchasePackage /></DCArtboard>
+            <DCArtboard id="e10" label="支付结果（成功）" width={375} height={812}><Screen_PaymentResult /></DCArtboard>
+            <DCArtboard id="e11" label="限流提示" width={375} height={812}><Screen_RateLimited /></DCArtboard>
           </DCSection>
         </DesignCanvas>
       );

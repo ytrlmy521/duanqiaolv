@@ -57,6 +57,8 @@ uv run uvicorn app.main:app --port 8000
 # 小程序前端
 cd apps/miniapp
 npm install && npm test
+npm run dev:weapp
+# 日常开发用 watch，微信开发者工具持续查看 dist/ 变化
 npm run build:weapp
 # 然后在微信开发者工具导入 apps/miniapp/dist
 

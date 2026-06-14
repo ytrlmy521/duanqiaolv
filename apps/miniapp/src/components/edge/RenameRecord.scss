@@ -1,0 +1,64 @@
+@import "../../styles/tokens.scss";
+
+.rename__title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: $color-ink;
+}
+
+.rename__sub {
+  display: block;
+  margin-bottom: 20px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: $color-text-2;
+}
+
+.rename__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 4px 16px;
+  border: 1.5px solid $color-accent;
+  border-radius: 12px;
+  background: $color-bg-page;
+}
+
+.rename__input {
+  flex: 1;
+  padding: 12px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: $color-ink;
+}
+
+.rename__count {
+  font-size: 11px;
+  font-weight: 600;
+  color: $color-text-3;
+}
+
+.rename__chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.rename__chip {
+  padding: 5px 11px;
+  border: 1px solid $color-border;
+  border-radius: 9px;
+  background: $color-bg-page;
+  font-size: 12px;
+  font-weight: 500;
+  color: $color-text-2;
+}
+
+.rename__primary {
+  margin-bottom: 10px;
+}

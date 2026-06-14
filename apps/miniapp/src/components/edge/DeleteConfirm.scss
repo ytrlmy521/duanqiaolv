@@ -1,0 +1,88 @@
+@import "../../styles/tokens.scss";
+
+.del__summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-radius: 13px;
+  background: $color-bg-page;
+}
+
+.del__score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: $color-ink;
+}
+
+.del__score-num {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  color: #fff;
+}
+
+.del__score-tier {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.del__name {
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.del__meta {
+  font-size: 11px;
+  font-weight: 500;
+  color: $color-text-3;
+}
+
+.del__warn {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.del__warn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: $color-red-light;
+}
+
+.del__warn-title {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-1;
+}
+
+.del__warn-desc {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: $color-text-2;
+}
+
+.del__confirm {
+  margin-bottom: 11px;
+}
