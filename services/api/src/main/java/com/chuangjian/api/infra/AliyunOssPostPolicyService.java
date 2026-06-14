@@ -3,7 +3,6 @@ package com.chuangjian.api.infra;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.common.AppProperties;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -16,7 +15,6 @@ import java.util.Base64;
 import java.util.List;
 
 @Slf4j
-@Primary
 @Component
 public class AliyunOssPostPolicyService implements OssStsService {
 
