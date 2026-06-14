@@ -1,26 +1,95 @@
+import { useState } from "react";
 import { View, Text } from "@tarojs/components";
+import Taro from "@tarojs/taro";
 import { Svg } from "@/components/Svg";
 import { StatusBar } from "@/components/StatusBar";
 import { closeX, bell, flipCamera, album, warning, check, viewfinderFrame, faintWindow } from "@/components/icons";
 import { C } from "@/styles/palette";
+import { camera } from "@/adapters/camera";
+import { uploadOne } from "@/services/imagePipeline";
+import { useAssessmentStore } from "@/store/assessmentStore";
+import { useOverlayStore } from "@/store/overlayStore";
+import type { Slot } from "@/store/assessmentStore";
 import "./index.scss";
 
 /**
  * 拍摄页（设计稿 Screen3）：深色取景界面，非阻塞质量提示。
  *
  * 还原要点：顶栏（关闭 / 居中标题+进度 / 提醒铃）、azure 四角取景框、
- * 中央对齐引导、已拍缩略图条、底部相册·快门·翻转三键。质量提示仅在
- * 有 `initialHint` 时浮现，且绝不禁用快门（非阻塞）。
+ * 中央对齐引导、已拍缩略图条、底部相册·快门·翻转三键。质量提示仅在有
+ * 提示文案时浮现，且绝不禁用快门（非阻塞）。L1 质量不合格 → 更新页面
+ * 内非阻塞提示；L2 质量拒绝（QUALITY_REJECTED 422）由 collect 页处理。
  *
- * @param initialHint 质量提示文案；为空则不显示提示条。
+ * 执行步骤：
+ * 1. 读取路由参数 slot（可选），从 assessmentStore 读取 assessmentId。
+ * 2. 快门点击 → camera.takePhoto → uploadOne → 若 passed:false 更新 hint 文案；
+ *    任何非质量错误 → 打开 UploadFail 弹层。
+ * 3. 相册按钮 → camera.chooseFromAlbum → 循环 uploadOne，同上错误处理。
+ * 4. 关闭按钮 → Taro.navigateBack()。
+ * 5. 翻转按钮 → 本地 facing 状态切换（camera 组件 devicePosition 消费）。
+ *
+ * @param initialHint 质量提示文案初始值；为空则不显示提示条。
  */
 export default function Capture({ initialHint = "" }: { initialHint?: string }) {
+  // 路由参数：slot 从 URL query 读取（collect → capture 跳转时携带）
+  const routeSlot = Taro.getCurrentInstance().router?.params?.slot as Slot | undefined;
+
+  const assessmentId = useAssessmentStore((state) => state.assessmentId);
+
+  // 内部 hint 状态：由 initialHint prop 初始化，上传后可更新
+  const [hint, setHint] = useState<string>(initialHint);
+  const [facing, setFacing] = useState<"back" | "front">("back");
+
+  /** 单次上传流程：拍摄/相册 → uploadOne → 处理质量结果 */
+  async function handleUpload(localPath: string): Promise<void> {
+    try {
+      const res = await uploadOne({
+        assessmentId: assessmentId ?? "",
+        localPath,
+        slot: routeSlot
+      });
+      if (!res.quality.passed) {
+        setHint(res.quality.hint ?? "照片质量不足，建议重拍");
+      }
+    } catch {
+      useOverlayStore.getState().open("UploadFail");
+    }
+  }
+
+  /** 快门：拍照后上传 */
+  const onShutter = async (): Promise<void> => {
+    const ctx = camera.context();
+    const path = await camera.takePhoto(ctx);
+    await handleUpload(path);
+  };
+
+  /** 相册：批量选图后逐张上传 */
+  const onAlbum = async (): Promise<void> => {
+    const paths = await camera.chooseFromAlbum();
+    for (const p of paths) {
+      await handleUpload(p);
+    }
+  };
+
+  /** 关闭：返回上一页 */
+  const onClose = (): void => {
+    Taro.navigateBack();
+  };
+
+  /** 翻转：切换前后摄像头状态（供 Camera 组件 devicePosition 消费） */
+  const onFlip = (): void => {
+    setFacing((prev) => (prev === "back" ? "front" : "back"));
+  };
+
+  // facing 声明在逻辑里，暂不传给 Camera 组件（MVP 最小实现：本地状态已维护）
+  void facing;
+
   return (
     <View className="capture">
       <StatusBar light />
 
       <View className="capture__top">
-        <View className="capture__top-btn">
+        <View className="capture__top-btn" onClick={onClose}>
           <Svg src={closeX("#fff")} width={22} height={22} />
         </View>
         <View className="capture__top-center">
@@ -32,10 +101,10 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
         </View>
       </View>
 
-      {initialHint ? (
+      {hint ? (
         <View className="capture__toast">
           <Svg src={warning("#fff")} width={15} height={15} />
-          <Text className="capture__toast-text">{initialHint}</Text>
+          <Text className="capture__toast-text">{hint}</Text>
         </View>
       ) : null}
 
@@ -62,13 +131,13 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
       </View>
 
       <View className="capture__controls">
-        <View className="capture__album">
+        <View className="capture__album" onClick={() => void onAlbum()}>
           <Svg src={album("#fff")} width={20} height={20} />
         </View>
-        <View className="capture__shutter" data-testid="shutter">
+        <View className="capture__shutter" data-testid="shutter" onClick={() => void onShutter()}>
           <View className="capture__shutter-core" />
         </View>
-        <View className="capture__flip">
+        <View className="capture__flip" onClick={onFlip}>
           <Svg src={flipCamera("#fff")} width={22} height={22} />
         </View>
       </View>

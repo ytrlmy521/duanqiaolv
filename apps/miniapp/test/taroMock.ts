@@ -16,6 +16,9 @@ const Taro = {
       id: "as_1"
     }
   })),
+  getCurrentInstance: jest.fn(() => ({
+    router: { params: {} }
+  })),
   useLaunch: (callback: () => void | Promise<void>) => {
     void callback();
   }

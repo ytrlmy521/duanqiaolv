@@ -1,6 +1,9 @@
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { assessmentApi } from "@/api/services";
+import { ApiError } from "@/api/http";
+import { camera } from "@/adapters/camera";
+import { uploadOne } from "@/services/imagePipeline";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
 import { MetaLabel } from "@/components/MetaLabel";
@@ -9,6 +12,7 @@ import { Svg } from "@/components/Svg";
 import { ring, plus, check } from "@/components/icons";
 import { C } from "@/styles/palette";
 import { useAssessmentStore } from "@/store/assessmentStore";
+import { useOverlayStore } from "@/store/overlayStore";
 import "./index.scss";
 
 const REQUIRED = ["OVERALL", "CORNER", "HARDWARE"] as const;
@@ -21,6 +25,20 @@ const SLOT_LABELS = [
   { code: "SEAL", label: "胶条转角", req: false }
 ] as const;
 
+/**
+ * 证据采集页（设计稿 Screen2）：槽位网格，每格可拍摄或从相册上传。
+ *
+ * 执行步骤：
+ * 1. 从 assessmentStore 读取 assessmentId、filledSlots，计算必拍完成度。
+ * 2. 拍摄 chip 点击 → Taro.navigateTo 跳转至 capture 页，携带 slot query 参数。
+ * 3. 上传 chip 点击 → camera.chooseFromAlbum() → 逐张调用 uploadOne（不传 slot，
+ *    交由后端 detectSlot 识别图位）。
+ * 4. 开始测量 CTA → assessmentApi.submit(assessmentId)：
+ *    - 成功 → navigateTo measuring 页；
+ *    - ApiError QUALITY_REJECTED (422) → 打开 QualityReject 弹层；
+ *    - ApiError MIN_EVIDENCE_UNMET (422) → 打开 ReshootList 弹层；
+ *    - 其他错误 → 向上抛出（由全局 http 拦截器处理）。
+ */
 export default function Collect() {
   const assessmentId = useAssessmentStore((state) => state.assessmentId);
   const filledSlots = useAssessmentStore((state) => state.filledSlots);
@@ -28,12 +46,43 @@ export default function Collect() {
   const ready = requiredDone === REQUIRED.length;
   const remaining = REQUIRED.length - requiredDone;
 
-  const onStart = async () => {
+  /** 跳转至拍摄页，携带图位参数 */
+  const onShoot = (slotCode: string): void => {
+    void Taro.navigateTo({ url: `/pages/capture/index?slot=${slotCode}` });
+  };
+
+  /** 相册上传：选图后逐张调用 uploadOne（不传 slot，由 detectSlot 识别） */
+  const onUpload = async (): Promise<void> => {
+    if (!assessmentId) return;
+    const paths = await camera.chooseFromAlbum();
+    for (const localPath of paths) {
+      await uploadOne({ assessmentId, localPath });
+    }
+  };
+
+  /** 提交评测：处理质量相关的 ApiError，其他错误向上传播 */
+  const onStart = async (): Promise<void> => {
     if (!ready || !assessmentId) {
       return;
     }
-    await assessmentApi.submit(assessmentId);
-    Taro.navigateTo({ url: "/pages/measuring/index" });
+    try {
+      await assessmentApi.submit(assessmentId);
+      Taro.navigateTo({ url: "/pages/measuring/index" });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.code === "QUALITY_REJECTED") {
+          useOverlayStore.getState().open("QualityReject", {
+            reshoot_hint: (err as ApiError & { reshoot_hint?: string }).reshoot_hint
+          });
+          return;
+        }
+        if (err.code === "MIN_EVIDENCE_UNMET") {
+          useOverlayStore.getState().open("ReshootList");
+          return;
+        }
+      }
+      throw err;
+    }
   };
 
   return (
@@ -90,8 +139,8 @@ export default function Collect() {
                       {slot.req ? "必拍" : "可选"}
                     </Text>
                     <View className="collect__slot-actions">
-                      <Text className="mono collect__slot-chip">拍摄</Text>
-                      <Text className="mono collect__slot-chip">上传</Text>
+                      <Text className="mono collect__slot-chip" onClick={() => onShoot(slot.code)}>拍摄</Text>
+                      <Text className="mono collect__slot-chip" onClick={() => void onUpload()}>上传</Text>
                     </View>
                   </View>
                 )}
