@@ -60,9 +60,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 6. 计费支付+防刷轨 | `docs/superpowers/plans/2026-06-13-billing-rate-limiting-track.md` | ✅ 已提交并推送（`c761ad8`） |
 | 5A. 历史管理+分享轨 | `docs/superpowers/plans/2026-06-13-history-share-track.md` | ✅ 已提交（`ae2a249`） |
 | 7C. 前端接线轨 | `docs/superpowers/plans/2026-06-14-frontend-wiring-track.md` | ✅ 已合入 main（`ae518c6`，22 suites/77 Jest） |
-| 8. 外部依赖落地轨 | `docs/superpowers/plans/2026-06-13-external-deps-track.md` | 📝 计划已写，待执行 |
+| 8. 外部依赖落地轨 | `docs/superpowers/plans/2026-06-13-external-deps-track.md` | ✅ 已完成（OSS PostObject 签名 / VLM 重试 / Redis XREADGROUP+XACK / Testcontainers；`89b0b51` 修复 @Primary 冲突，后端 26 tests 绿）|
+| L2. Layer 2 前端打通轨 | `docs/superpowers/plans/2026-06-15-layer2-frontend-track.md` | ✅ Task 1–6 完成（切真后端 :8880 / PostObject 直传 / refresh 续期 / 微信登录页 / 我的 Tab / 删 DEV，94 Jest 绿）|
 
-**下一步：** 执行计划 8（外部依赖落地：真实 OSS/支付/VLM，含接线轨遗留的 MultiPickBest、低置信改图位、BASE_URL 环境化等 MVP gap）。
+**下一步：** 执行 Layer 2 前端 Task 7（端到端真栈冒烟，手动起栈见 `docs/superpowers/plans/2026-06-15-layer2-frontend-track.md`）。遗留 MVP gap：MultiPickBest、低置信改图位；二期：微信登录服务端校验、微信支付资金链路。
 
 ## 命令（各子项目）
 
@@ -81,6 +82,8 @@ cd apps/miniapp && npm run dev:weapp
 # 开发时常驻 watch；微信开发者工具导入 apps/miniapp/dist 看实时编译结果
 cd apps/miniapp && npm run build:weapp
 # 需要一次性完整构建时再跑 build
+# 真机调试：API 基址默认开发机局域网 IP（TARO_APP_API_BASE 可覆盖），需 Prism --host 0.0.0.0
+# + 开发者工具「不校验合法域名」+ 防火墙放行 4010；详见 apps/miniapp/README.md
 
 # 后端（需 JDK 17 + Maven 3.9+）
 cd services/api && mvn test && mvn spring-boot:run "-Dspring-boot.run.profiles=local"
