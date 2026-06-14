@@ -43,8 +43,7 @@ import {
   UploadFail
 } from "@/components/edge";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type OverlayAdapterProps = Record<string, any> & { close: () => void };
+type OverlayAdapterProps = Record<string, unknown> & { close: () => void };
 
 export const overlayRegistry: Record<
   OverlayKind,

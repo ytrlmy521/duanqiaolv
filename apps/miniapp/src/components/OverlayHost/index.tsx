@@ -20,8 +20,9 @@ import "./index.scss";
  * @param props 无需外部 props，所有状态均来自 useOverlayStore。
  */
 export function OverlayHost() {
-  const entry = useOverlayStore((state) => state.top());
+  const stack = useOverlayStore((state) => state.stack);
   const close = useOverlayStore((state) => state.close);
+  const entry = stack.length > 0 ? stack[stack.length - 1] : undefined;
 
   if (!entry) return null;
 
