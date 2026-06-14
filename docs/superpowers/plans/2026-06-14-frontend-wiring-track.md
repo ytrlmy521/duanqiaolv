@@ -161,6 +161,49 @@ git commit -m "feat(miniapp): add overlay stack store"
 - Create: `apps/miniapp/src/components/OverlayHost/__tests__/OverlayHost.test.tsx`
 - Modify: `apps/miniapp/src/app.tsx`
 
+- [ ] **Step 0: Verify real close-callback props before writing the registry**
+
+The registry adapter (Step 3) maps each component's existing callback to `overlay.close`. Callback names MUST come from the actual export signatures in `apps/miniapp/src/components/edge/*.tsx`, not from assumption. Run:
+
+```bash
+cd apps/miniapp/src/components/edge && grep -nE "export function" *.tsx
+```
+
+The following table was verified against the current source on 2026-06-14 — re-confirm it still holds before coding:
+
+| Component | Real props | close mapping |
+|---|---|---|
+| AnalysisFail | onRetry, onContact | onRetry → close |
+| AuthFail | onRemove, onReupload | onRemove → close |
+| DataMigration | onMigrate, onDiscard | onDiscard → close |
+| DeleteConfirm | onConfirm, onCancel | onCancel → close |
+| DeletePrivacy | onBack | onBack → close |
+| Disclaimer | onAgree | onAgree → close |
+| EvidenceLoadFail | onReload | onReload → close |
+| GuestLimits | onLogin, onContinue | onContinue → close |
+| ImgSlotAction | onReplace, onDelete, onCancel | onCancel → close |
+| L2HardReject | onReshoot, onUpload, onCancel | onCancel → close |
+| LoginSheet | onWechatLogin, onGuest | onGuest → close |
+| LowConfAngle | onConfirm, onRemove | onRemove → close |
+| NewVersionAlert | onView, onKeepOld | onKeepOld → close |
+| PaymentResult | onHome, onStart | onHome → close |
+| QualityReject | onRetry, onViewGuide | onRetry → close |
+| Queued | onLeave, onStay (ahead) | onLeave → close |
+| QuotaExhausted | onUpgrade, onWait | onWait → close |
+| RateLimited | onOk, onBuy (countdown) | onOk → close |
+| RenameRecord | onSave, onCancel (current) | onCancel → close |
+| ServiceDown | onRetryLater, onNotify | onRetryLater → close |
+| ShareSheet | onCancel | onCancel → close |
+| StateResume | onWait, onLeave | onLeave → close |
+| Timeout | onRetry, onContact | onRetry → close |
+| UnassessableReport | onRecheck | onRecheck → close (business, see note) |
+| UploadFail | onSkipAll | onSkipAll → close |
+| **MultiWindowWarn** | **(no props, no close control)** | **no internal close → rely on floating ✕** |
+| **PurchasePackage** | **onBuy only (no cancel)** | **no internal close → rely on floating ✕** |
+| **ReshootList** | **onReshootAll only** | **business action, NOT close → rely on floating ✕** |
+
+The three bold rows have no internal close control. They are closed by the floating ✕ added in Step 4. `ReshootList.onReshootAll` and `UnassessableReport.onRecheck` are forward business actions — when these overlays are opened from a real flow, the caller passes the real business callback via `props`, which overrides the adapter default.
+
 - [ ] **Step 1: Write the failing host test**
 
 ```tsx
@@ -173,12 +216,25 @@ describe("OverlayHost", () => {
     useOverlayStore.getState().closeAll();
   });
 
-  it("renders the top overlay and closes it", () => {
+  it("closes via the component's own button", () => {
     useOverlayStore.getState().open("Disclaimer");
     render(<OverlayHost />);
-    expect(screen.getByText("免责声明")).toBeTruthy();
+    expect(screen.getByText("我已了解，开始检测")).toBeTruthy();
     fireEvent.click(screen.getByText("我已了解，开始检测"));
     expect(useOverlayStore.getState().stack).toHaveLength(0);
+  });
+
+  it("closes a no-exit overlay via the floating close affordance", () => {
+    useOverlayStore.getState().open("PurchasePackage");
+    render(<OverlayHost />);
+    fireEvent.click(screen.getByTestId("overlay-close"));
+    expect(useOverlayStore.getState().stack).toHaveLength(0);
+  });
+
+  it("hides the floating close when dismissible is false", () => {
+    useOverlayStore.getState().open("NewVersionAlert", {}, { dismissible: false });
+    render(<OverlayHost />);
+    expect(screen.queryByTestId("overlay-close")).toBeNull();
   });
 });
 ```
@@ -242,16 +298,20 @@ export const overlayRegistry: Record<OverlayKind, ComponentType<OverlayAdapterPr
   L2HardReject: ({ close, ...props }) => <L2HardReject onCancel={close} {...props} />,
   LoginSheet: ({ close, ...props }) => <LoginSheet onGuest={close} {...props} />,
   LowConfAngle: ({ close, ...props }) => <LowConfAngle onRemove={close} {...props} />,
-  MultiWindowWarn: ({ close: _close }) => <MultiWindowWarn />,
+  // No internal close control — closed by the floating ✕ in OverlayHost.
+  MultiWindowWarn: ({ close: _close, ...props }) => <MultiWindowWarn {...props} />,
   NewVersionAlert: ({ close, ...props }) => <NewVersionAlert onKeepOld={close} {...props} />,
   PaymentResult: ({ close, ...props }) => <PaymentResult onHome={close} {...props} />,
+  // onBuy is the business action; cancel has no control, so close via the floating ✕.
   PurchasePackage: ({ close: _close, ...props }) => <PurchasePackage {...props} />,
   QualityReject: ({ close, ...props }) => <QualityReject onRetry={close} {...props} />,
   Queued: ({ close, ...props }) => <Queued onLeave={close} {...props} />,
   QuotaExhausted: ({ close, ...props }) => <QuotaExhausted onWait={close} {...props} />,
   RateLimited: ({ close, ...props }) => <RateLimited onOk={close} {...props} />,
   RenameRecord: ({ close, ...props }) => <RenameRecord onCancel={close} {...props} />,
-  ReshootList: ({ close, ...props }) => <ReshootList onReshootAll={close} {...props} />,
+  // onReshootAll is the forward business action, NOT a close. Caller passes the
+  // real callback via props; closing goes through the floating ✕.
+  ReshootList: ({ close: _close, ...props }) => <ReshootList {...props} />,
   ServiceDown: ({ close, ...props }) => <ServiceDown onRetryLater={close} {...props} />,
   ShareSheet: ({ close, ...props }) => <ShareSheet onCancel={close} {...props} />,
   StateResume: ({ close, ...props }) => <StateResume onLeave={close} {...props} />,
@@ -261,11 +321,14 @@ export const overlayRegistry: Record<OverlayKind, ComponentType<OverlayAdapterPr
 };
 ```
 
-This registry must stay aligned with the actual props in `apps/miniapp/src/components/edge/*.tsx`. Components without an explicit cancel/close control, such as `PurchasePackage`, keep their existing business callback surface and are closed by the parent flow after success or by replacing the stack.
+This registry must stay aligned with the actual props in `apps/miniapp/src/components/edge/*.tsx` (Step 0 table). Components without an explicit cancel/close control (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`) drop the injected `close` from their props and are closed by the floating ✕ in Step 4. Forward business actions (`onReshootAll`, `onRecheck`, `PurchasePackage.onBuy`) are supplied by the caller via `props`.
 
-- [ ] **Step 4: Create `OverlayHost` without an extra backdrop**
+- [ ] **Step 4: Create `OverlayHost` with a floating close affordance (no full-screen backdrop)**
+
+`OverlayHost` does not render a full-screen backdrop (that would double-darken Sheet overlays and make full-screen states unclickable). Instead it renders a single lightweight floating ✕ above the component so every overlay has a guaranteed close path. When `dismissible === false` the ✕ is hidden.
 
 ```tsx
+import { View, Text } from "@tarojs/components";
 import { overlayRegistry } from "@/components/overlayRegistry";
 import { useOverlayStore } from "@/store/overlayStore";
 import "./index.scss";
@@ -277,10 +340,21 @@ export function OverlayHost() {
     return null;
   }
   const Component = overlayRegistry[entry.kind];
-  const safeClose = entry.dismissible === false ? () => undefined : close;
-  return <Component close={safeClose} {...(entry.props ?? {})} />;
+  const dismissible = entry.dismissible !== false;
+  return (
+    <View className="overlay-host">
+      <Component close={close} {...(entry.props ?? {})} />
+      {dismissible ? (
+        <View className="overlay-host__close" data-testid="overlay-close" onClick={close}>
+          <Text className="overlay-host__close-x">✕</Text>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 ```
+
+Add `apps/miniapp/src/components/OverlayHost/index.scss`: `.overlay-host__close` is `position: fixed`, top-right, above overlay content (`z-index` higher than Sheet/StateScreen), with a tap target of at least 44px. The wrapper `.overlay-host` must not introduce its own scrim.
 
 - [ ] **Step 5: Mount the host in `app.tsx`**
 
@@ -678,9 +752,15 @@ git commit -m "docs(miniapp): document frontend wiring workflow"
 - Real payment success and WeChat payment params depend on backend mock/client readiness.
 - `TOKEN_EXPIRED` refresh requires confirmed backend refresh contract; execution should degrade to `LoginSheet` if refresh is absent.
 - Real OSS credential fields (`host/policy/signature/...`) are external-dependency work; this track keeps the current simplified frontend adapter for Prism mock.
+- `dev-catalog` keeps its own local factory table for now and does not reuse `overlayRegistry`; the two tables coexist intentionally to avoid bundling the dev-only preview into the production overlay path. Consolidate later if desired.
+- `MultiWindowWarn` is not actively triggered from any MVP flow (its option list has no wired actions); it remains registered for `dev-catalog` parity and the catalog/floating-✕ path only.
+
+**Close-path correctness (N2 fix):**
+- `OverlayHost` provides a single floating ✕ rather than a full-screen backdrop, so overlays without an internal cancel control (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`) can still be dismissed. `Sheet`'s scrim has no click-to-close logic, so this affordance is the guaranteed exit. `dismissible:false` hides it for forced states.
 
 **Placeholder scan:**
 - No unspecified future tasks remain in the execution steps. Quality check now uses the contract path `POST /images/{id}/quality-check` after image registration.
+- Registry close-callback names are verified against source in Task 2 Step 0; re-confirm before coding.
 
 ---
 

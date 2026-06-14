@@ -54,9 +54,11 @@ interface OverlayState {
 新增 `src/components/OverlayHost/index.tsx` 作为根级统一渲染器:
 
 - 读取 `overlayStore.stack` 的最顶层 entry。
-- 使用 `overlayRegistry` 做 `kind -> adapter` 映射。registry 不是裸组件表, 而是一层薄适配器, 把各组件已有的关闭语义 props 映射到 `overlay.close`。例如 `LoginSheet.onGuest -> close`, `RateLimited.onOk -> close`, `DeleteConfirm.onCancel -> close`。
-- `OverlayHost` 不额外套通用 backdrop。现有 edge 组件分为 Sheet 形态和 StateScreen/全屏态, 都已经自带 scrim 或完整全屏外壳; 再加一层 backdrop 会导致 Sheet 双层变暗, 全屏态遮罩也无法点击。
-- `dismissible === false` 交给 registry adapter 控制关闭按钮或不传关闭回调, 用于强制升级等状态。
+- 使用 `overlayRegistry` 做 `kind -> adapter` 映射。registry 不是裸组件表, 而是一层薄适配器, 把各组件已有的关闭语义 props 映射到 `overlay.close`。例如 `LoginSheet.onGuest -> close`, `RateLimited.onOk -> close`, `DeleteConfirm.onCancel -> close`。各组件真实回调名以 `components/edge/*.tsx` 的 export 签名为准, 实现前必须核对(见实现计划 Task 2 Step 0 的核对表)。
+- `OverlayHost` 不套全屏遮罩(backdrop)。现有 edge 组件分为 Sheet 形态(自带 scrim)和 StateScreen/全屏态(自带完整全屏外壳); 再叠一层全屏遮罩会导致 Sheet 双层变暗、全屏态遮罩点不到。
+- 关键约束: `Sheet` 外壳的 scrim 本身没有点击关闭逻辑, 因此弹窗关闭只能靠组件内部按钮; 但 `MultiWindowWarn`(无 props)、`PurchasePackage`(仅 `onBuy`)、`ReshootList`(仅 `onReshootAll`) 等组件没有任何「取消/关闭」按钮, 一旦弹出就无法关闭。为统一兜底, `OverlayHost` 在组件之上渲染一个**轻量浮动关闭角标**(绝对定位的右上角 ✕, 非全屏遮罩), 保证每个 overlay 都有关闭出口, 同时不破坏 Sheet/全屏态的视觉。
+- `dismissible === false` 时不渲染该关闭角标, 用于强制升级(`NewVersionAlert` 等)状态; 此类弹窗的关闭只能由内部业务按钮或 `closeAll`/替换栈驱动。
+- `ReshootList.onReshootAll` 是「去补拍」的正向业务动作, **不可**被 registry 默认映射成 `close`; 它的业务回调应由调用方通过 `props` 传入, 关闭走浮动角标。
 
 `app.tsx` 引入 `<OverlayHost />`, 必须保留现有 `Taro.useLaunch` 启动引导逻辑, 只在 return 里增加 `{children}<OverlayHost />`。启动引导负责匿名设备态和配额初始化, 不能被示例片段覆盖。
 
@@ -148,7 +150,7 @@ uploadOne(assessmentId, localPath, slot?)
 全部用 Jest + 现有 Taro mock, 不依赖真后端。
 
 1. `overlayStore` 单测: `open` / `close` / `closeAll` / 栈叠层。
-2. `OverlayHost` 单测: 按 kind 渲染 registry adapter, 验证组件关闭语义 props 会调用 `overlay.close`。
+2. `OverlayHost` 单测: 按 kind 渲染 registry adapter, 验证组件内部关闭按钮会调用 `overlay.close`; 并验证无自闭出口组件(如 `PurchasePackage`)可经浮动关闭角标关闭, `dismissible:false` 时不渲染角标。
 3. `http.ts` 单测: mock `Taro.request`, 覆盖自动弹窗与手动 throw 的错误码分流。
 4. `imagePipeline` 单测: 覆盖成功上传、OSS 失败、register 后调用 `qualityCheck(imageId)`、L1 `passed:false` 返回 hint、低置信确认、slot 已知跳过检测。
 5. 页面接线单测: capture / collect / history / report / reshoot 的关键点击与跳转。
