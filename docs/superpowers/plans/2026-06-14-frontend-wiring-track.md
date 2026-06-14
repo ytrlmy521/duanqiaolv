@@ -448,14 +448,13 @@ import { useOverlayStore } from "@/store/overlayStore";
 
 function openGlobalOverlay(error: ApiError) {
   const overlay = useOverlayStore.getState();
-  if (error.status === 401 && error.code === "LOGIN_REQUIRED") overlay.open("LoginSheet");
-  if (error.status === 402 && error.code === "QUOTA_EXCEEDED") overlay.open("QuotaExhausted");
-  if (error.status === 429 && error.code === "CONCURRENT_LIMIT_EXCEEDED") {
-    overlay.open("RateLimited", { title: "有任务进行中" });
-  }
-  if (error.status === 429 && error.code === "RATE_LIMITED") overlay.open("RateLimited");
-  if (error.status === 429 && error.code === "UPLOAD_LIMIT_EXCEEDED") overlay.open("UploadFail");
-  if (error.status >= 500) overlay.open("ServiceDown");
+  // 401 不区分 LOGIN_REQUIRED / TOKEN_EXPIRED：MVP 无 refresh 端点，统一降级登录弹层。
+  if (error.status === 401) overlay.open("LoginSheet");
+  else if (error.status === 402 && error.code === "QUOTA_EXCEEDED") overlay.open("QuotaExhausted");
+  // CONCURRENT_LIMIT_EXCEEDED 与 RATE_LIMITED 共用 RateLimited；文案变体延后（组件暂只接受 countdown，不接受 title）。
+  else if (error.status === 429 && (error.code === "CONCURRENT_LIMIT_EXCEEDED" || error.code === "RATE_LIMITED")) overlay.open("RateLimited");
+  else if (error.status === 429 && error.code === "UPLOAD_LIMIT_EXCEEDED") overlay.open("UploadFail");
+  else if (error.status >= 500) overlay.open("ServiceDown");
 }
 ```
 
