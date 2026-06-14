@@ -38,5 +38,23 @@ Taro 3 + React + TypeScript + Zustand + Sass。
 **预览方式**：首页底部有临时 `DEV · 边缘态预览目录` 按钮 → `pages/dev-catalog/index`，
 按 C / D / E 三组列出全部 29 屏，点进去看全屏效果。
 
+## 接线架构（真实流程触发）
+
+弹层与页面已接入真实业务流程，核心机制：
+
+- **全局弹窗栈** `src/store/overlayStore.ts` + 根级 `src/components/OverlayHost`：
+  任意处 `useOverlayStore.getState().open(kind, props?)` 即可弹层；`OverlayHost` 按
+  `src/components/overlayRegistry.tsx` 的 `kind → 组件` 适配表渲染栈顶，并提供统一的
+  浮动关闭角标（无自闭出口的弹层靠它关闭；`dismissible:false` 隐藏）。
+- **错误码 → 弹窗映射** `src/api/http.ts`：401/402/429/5xx 等可无上下文处理的错误由
+  拦截器自动弹窗后仍 `throw`；`QUALITY_REJECTED`/`MIN_EVIDENCE_UNMET` 等需页面上下文的
+  错误仅 `throw`，由页面按业务处理。
+- **取图上传管线** `src/services/imagePipeline.ts`：`uploadCredential → OSS → (detectSlot
+  若 slot 未知) → registerImage → L1 质检(quality-check) → 写入 store`。L1 质检非阻塞，
+  `passed:false` 只在拍摄页提示、不打断；L2 提交硬打回才弹 `QualityReject`。
+
+> `dev-catalog` 仍保留自己的本地工厂表，与 `overlayRegistry` 有意并存（避免把 dev 预览
+> 打进生产弹层路径），上线前随 DEV 入口一并删除。
+
 > ⚠️ 首页 DEV 按钮（`home/index.tsx` 的 `home__dev-entry`）与 `pages/dev-catalog/`
 > 仅供开发期可视化验收，**上线前删除**（含 `app.config.ts` 里的注册）。
