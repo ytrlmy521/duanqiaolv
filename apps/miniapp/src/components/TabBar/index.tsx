@@ -1,23 +1,25 @@
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { Svg } from "@/components/Svg";
-import { tabHome, tabScan, tabHistory } from "@/components/icons";
+import { tabHome, tabScan, tabHistory, tabProfile } from "@/components/icons";
 import { C } from "@/styles/palette";
 
-type TabKey = "home" | "scan" | "history";
+type TabKey = "home" | "scan" | "history" | "profile";
 
 /** 各 tab 对应的页面路由。检测取拍摄取景页（设计稿 Screen3）。 */
 const TAB_ROUTES: Record<TabKey, string> = {
   home: "/pages/home/index",
   scan: "/pages/capture/index",
-  history: "/pages/history/index"
+  history: "/pages/history/index",
+  profile: "/pages/profile/index"
 };
 
 /** 各 tab 的 SVG 图标构造器（active, color → svg 字符串）。 */
 const TAB_ICONS: Record<TabKey, (col: string, fill: boolean) => string> = {
   home: tabHome,
   scan: tabScan,
-  history: tabHistory
+  history: tabHistory,
+  profile: tabProfile
 };
 
 /**
@@ -33,7 +35,8 @@ export function TabBar({ active = "home" }: { active?: TabKey }) {
   const tabs = [
     { key: "home", label: "首页" },
     { key: "scan", label: "检测" },
-    { key: "history", label: "记录" }
+    { key: "history", label: "记录" },
+    { key: "profile", label: "我的" }
   ] as const;
 
   const handleTap = (key: TabKey) => {

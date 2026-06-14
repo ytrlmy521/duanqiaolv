@@ -210,6 +210,13 @@ export const tabHistory = (col: string, fill: boolean): string => `
   <path d="M12 7.5V12l3 2" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
+/** 底栏图标 · 我的（人物轮廓 + 肩线）。 */
+export const tabProfile = (col: string, fill: boolean): string => `
+<svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none">
+  <circle cx="12" cy="8" r="3.5" stroke="${col}" stroke-width="1.7" fill="${fill ? C.accentLight : "none"}"/>
+  <path d="M4.5 20c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5" stroke="${col}" stroke-width="1.7" stroke-linecap="round"/>
+</svg>`;
+
 /** 证据图底（设计稿：灰底窗形线稿，充当受检照片占位）。 */
 export const evidencePhoto = (): string => `
 <svg xmlns="http://www.w3.org/2000/svg" width="311" height="168" viewBox="0 0 311 168" fill="none" preserveAspectRatio="xMidYMid slice">

@@ -1,0 +1,98 @@
+.profile {
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding-bottom: 120rpx;
+
+  &__header {
+    background: #fff;
+    padding: 60rpx 40rpx 40rpx;
+    margin-bottom: 20rpx;
+  }
+
+  &__avatar-section {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+  }
+
+  &__login-cta {
+    font-size: 32rpx;
+    color: #1a73e8;
+    font-weight: 500;
+  }
+
+  &__user-name {
+    font-size: 36rpx;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  &__quota-card {
+    background: #fff;
+    margin: 0 0 20rpx;
+    padding: 32rpx 40rpx;
+  }
+
+  &__quota-title {
+    font-size: 28rpx;
+    color: #666;
+    margin-bottom: 16rpx;
+  }
+
+  &__quota-numbers {
+    display: flex;
+    gap: 40rpx;
+    align-items: center;
+    margin-bottom: 24rpx;
+  }
+
+  &__quota-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8rpx;
+  }
+
+  &__quota-value {
+    font-size: 48rpx;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  &__quota-label {
+    font-size: 24rpx;
+    color: #999;
+  }
+
+  &__buy-btn {
+    width: 100%;
+    height: 80rpx;
+    background: #1a73e8;
+    color: #fff;
+    border-radius: 40rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28rpx;
+    font-weight: 500;
+  }
+
+  &__settings {
+    background: #fff;
+    margin: 0 0 20rpx;
+  }
+
+  &__setting-item {
+    padding: 32rpx 40rpx;
+    font-size: 30rpx;
+    color: #1a1a1a;
+    border-bottom: 1rpx solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
