@@ -3,6 +3,7 @@ declare function defineAppConfig(config: Record<string, unknown>): Record<string
 export default defineAppConfig({
   pages: [
     "pages/home/index",
+    "pages/login/index",
     "pages/collect/index",
     "pages/capture/index",
     "pages/measuring/index",

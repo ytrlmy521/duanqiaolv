@@ -1,5 +1,6 @@
 const Taro = {
   request: jest.fn(),
+  login: jest.fn(),
   navigateTo: jest.fn(),
   redirectTo: jest.fn(),
   reLaunch: jest.fn(),
