@@ -1,5 +1,6 @@
 import Taro from "@tarojs/taro";
 import { useAuthStore } from "@/store/authStore";
+import { useOverlayStore } from "@/store/overlayStore";
 
 const BASE_URL = "http://localhost:4010";
 
@@ -12,6 +13,27 @@ export class ApiError extends Error {
     this.code = code;
     this.status = status;
   }
+}
+
+/**
+ * 把可无上下文处理的错误码直接映射到全局弹窗；其余交由调用方按页面上下文处理。
+ *
+ * 执行步骤：
+ * 1. 检查 HTTP 状态码：401 → LoginSheet（无需区分 LOGIN_REQUIRED / TOKEN_EXPIRED，MVP 统一降级登录）；
+ * 2. 检查 4xx 业务码：402 QUOTA_EXCEEDED → QuotaExhausted；
+ *    429 CONCURRENT_LIMIT_EXCEEDED / RATE_LIMITED → RateLimited；
+ *    429 UPLOAD_LIMIT_EXCEEDED → UploadFail；
+ * 3. 检查 5xx：status >= 500 → ServiceDown；其余（如 422 QUALITY_REJECTED、SMS_RATE_LIMITED）不触发弹层，
+ *    由页面按业务上下文自行处理。
+ */
+function openGlobalOverlay(error: ApiError): void {
+  const overlay = useOverlayStore.getState();
+  if (error.status === 401) overlay.open("LoginSheet");
+  else if (error.status === 402 && error.code === "QUOTA_EXCEEDED") overlay.open("QuotaExhausted");
+  else if (error.status === 429 && error.code === "CONCURRENT_LIMIT_EXCEEDED") overlay.open("RateLimited");
+  else if (error.status === 429 && error.code === "RATE_LIMITED") overlay.open("RateLimited");
+  else if (error.status === 429 && error.code === "UPLOAD_LIMIT_EXCEEDED") overlay.open("UploadFail");
+  else if (error.status >= 500) overlay.open("ServiceDown");
 }
 
 async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, data?: unknown): Promise<T> {
@@ -31,7 +53,9 @@ async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", url: stri
   }
 
   const body = (response.data ?? {}) as { code?: string; message?: string };
-  throw new ApiError(body.code ?? "INTERNAL", response.statusCode, body.message);
+  const error = new ApiError(body.code ?? "INTERNAL", response.statusCode, body.message);
+  openGlobalOverlay(error);
+  throw error;
 }
 
 export const http = {

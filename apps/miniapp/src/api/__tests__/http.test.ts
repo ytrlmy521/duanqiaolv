@@ -1,6 +1,7 @@
 import Taro from "@tarojs/taro";
-import { http } from "@/api/http";
+import { http, ApiError } from "@/api/http";
 import { useAuthStore } from "@/store/authStore";
+import { useOverlayStore } from "@/store/overlayStore";
 
 jest.mock("@tarojs/taro");
 
@@ -26,5 +27,57 @@ describe("http", () => {
   it("throws ApiError with code on 4xx", async () => {
     (Taro.request as jest.Mock).mockResolvedValue({ statusCode: 402, data: { code: "QUOTA_EXCEEDED" } });
     await expect(http.get("/quota")).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", status: 402 });
+  });
+});
+
+describe("http overlay mapping", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useOverlayStore.setState({ stack: [] });
+  });
+
+  it("opens LoginSheet for 401 and still throws", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 401,
+      data: { code: "LOGIN_REQUIRED", message: "need login" }
+    });
+    await expect(http.get("/quota")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("LoginSheet");
+  });
+
+  it("opens QuotaExhausted for 402 QUOTA_EXCEEDED", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 402,
+      data: { code: "QUOTA_EXCEEDED", message: "no quota" }
+    });
+    await expect(http.post("/assessments")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("QuotaExhausted");
+  });
+
+  it("opens ServiceDown for 500", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 500,
+      data: { code: "INTERNAL", message: "boom" }
+    });
+    await expect(http.get("/quota")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("ServiceDown");
+  });
+
+  it("keeps QUALITY_REJECTED manual (no overlay)", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 422,
+      data: { code: "QUALITY_REJECTED", message: "bad image", reshoot_hint: { slot: "CORNER" } }
+    });
+    await expect(http.post("/assessments/as_1/submit")).rejects.toMatchObject({ code: "QUALITY_REJECTED" });
+    expect(useOverlayStore.getState().stack).toEqual([]);
+  });
+
+  it("keeps SMS_RATE_LIMITED manual (no overlay)", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 429,
+      data: { code: "SMS_RATE_LIMITED", message: "slow down" }
+    });
+    await expect(http.post("/auth/sms")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().stack).toEqual([]);
   });
 });
