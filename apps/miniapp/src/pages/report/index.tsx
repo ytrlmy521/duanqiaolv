@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { reportApi } from "@/api/services";
+import { useOverlayStore } from "@/store/overlayStore";
 import { ReportFull } from "@/components/report/ReportFull";
 import { ReportPartial } from "@/components/report/ReportPartial";
 import { ReportUnauthentic } from "@/components/report/ReportUnauthentic";
@@ -15,16 +16,35 @@ export default function Report() {
     void reportApi.get(id).then((result) => setReport(result as Record<string, unknown>));
   }, [id]);
 
+  /**
+   * 分享处理器：调用分享接口后打开 ShareSheet 弹层。
+   *
+   * 执行步骤：
+   * 1. 调用 reportApi.share(id) 获取分享链接（share_url / expires_at）。
+   * 2. 将 share_url 作为 link prop 传入 ShareSheet，通过 overlayStore 打开弹层。
+   * 3. 异常时静默（由 http 拦截器处理通用错误），不产生未处理的 Promise rejection。
+   */
+  const onShare = async () => {
+    try {
+      const data = await reportApi.share(id) as { share_url?: string };
+      useOverlayStore.getState().open("ShareSheet", {
+        link: data?.share_url
+      });
+    } catch {
+      // http 拦截器已处理通用错误提示，此处静默
+    }
+  };
+
   if (!report) {
     return <View className="report-page report-page--loading" />;
   }
 
   switch (report.report_type) {
     case "partial":
-      return <ReportPartial assessmentId={id} report={report as never} />;
+      return <ReportPartial assessmentId={id} report={report as never} onShare={() => void onShare()} />;
     case "unauthentic":
       return <ReportUnauthentic report={report as never} />;
     default:
-      return <ReportFull assessmentId={id} report={report as never} />;
+      return <ReportFull assessmentId={id} report={report as never} onShare={() => void onShare()} />;
   }
 }

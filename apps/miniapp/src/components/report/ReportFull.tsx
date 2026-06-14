@@ -24,6 +24,8 @@ interface ReportFullProps {
     dimensions: Array<{ label: string; score_range?: { median: number }; status?: string }>;
     disclaimer: string;
   };
+  /** 点击分享按钮的回调，由 report 页面注入。 */
+  onShare?: () => void;
 }
 
 const CONF_MAP = { high: "高", medium: "中", low: "低" } as const;
@@ -42,7 +44,7 @@ const SCALE_MARKS = [
   ["85", "卓越"]
 ];
 
-export function ReportFull({ assessmentId, report }: ReportFullProps) {
+export function ReportFull({ assessmentId, report, onShare }: ReportFullProps) {
   const level = (CONF_MAP[report.overall.confidence as "high" | "medium" | "low"] ??
     report.overall.confidence) as "高" | "中" | "低";
   const score = report.overall.score_range.median;
@@ -62,7 +64,11 @@ export function ReportFull({ assessmentId, report }: ReportFullProps) {
         title="检测报告"
         sub={report.label}
         back
-        right={<Svg src={share(C.ink)} width={20} height={20} />}
+        right={
+          <View data-testid="share-btn" onClick={onShare}>
+            <Svg src={share(C.ink)} width={20} height={20} />
+          </View>
+        }
       />
 
       <View className="report-full__hero">

@@ -21,6 +21,9 @@ const Taro = {
   })),
   useLaunch: (callback: () => void | Promise<void>) => {
     void callback();
+  },
+  useDidShow: (callback: () => void | Promise<void>) => {
+    void callback();
   }
 };
 

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { completionApi } from "@/api/services";
+import { useAssessmentStore } from "@/store/assessmentStore";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
 import { WinGlyph } from "@/components/WinGlyph";
@@ -21,11 +22,16 @@ const SLOT_META: Record<string, { label: string; tip: string }> = {
 };
 
 /**
- * 补全检测（设计稿 Screen8）：正向激励头 + 缺失角度卡 + 一键补拍。
+ * 补全检测（设计稿 Screen8）：正向激励头 + 缺失角度卡 + 一键补拍队列。
  *
  * 还原要点：石墨激励卡「可解锁 N 项评分 / 再补 N 个角度」、缺失角度卡（窗形图标 +
  * 角度名 + slot 编码 + 拍摄提示 + 解锁维度 azure 芯片）、azure 主 CTA 与跳过链接。
- * completionApi 拉取缺口与重新提交逻辑保持不变。
+ *
+ * 补拍队列逻辑（执行步骤）：
+ * 1. 页面加载后拉取 missing_slots；若所有 slot 已在 filledSlots 中，自动提交并跳转测量页。
+ * 2. useDidShow 每次页面显示时重新评估：若还有未填 slot，导航到 capture 拍摄第一个；
+ *    若全部填完，调用 completionApi.resubmit 并 redirectTo 测量页。
+ * 3. 「一键补拍全部」手动触发同一评估逻辑。
  */
 export default function Reshoot() {
   const id = (Taro.useRouter().params.id as string) ?? "as_1";
@@ -35,17 +41,63 @@ export default function Reshoot() {
     required_for_overall?: string[];
   }>({});
 
-  useEffect(() => {
-    void completionApi.missingSlots(id).then((result) => setPayload(result as typeof payload));
+  const filledSlots = useAssessmentStore((state) => state.filledSlots);
+
+  /**
+   * 评估补拍队列状态：决定下一步行为。
+   *
+   * 执行步骤：
+   * 1. 接收 missingSlots（来自 API）与 currentFilled（来自 store）。
+   * 2. 若 missingSlots 为空（尚未加载），不执行任何导航，等待 payload 加载。
+   * 3. 计算 remaining = missingSlots 中不在 currentFilled 的 slots。
+   * 4. 若有 remaining，navigateTo capture 并传入第一个 slot 与 mode=reshoot。
+   * 5. 若无 remaining（全部已填），resubmit 后 redirectTo 测量页。
+   */
+  const evaluateQueue = useCallback(async (missingSlots: string[], currentFilled: string[]) => {
+    if (missingSlots.length === 0) return;
+
+    const remaining = missingSlots.filter((slot) => !currentFilled.includes(slot));
+
+    if (remaining.length > 0) {
+      Taro.navigateTo({ url: `/pages/capture/index?slot=${remaining[0]}&mode=reshoot` });
+    } else {
+      try {
+        await completionApi.resubmit(id);
+        Taro.redirectTo({ url: `/pages/measuring/index?id=${id}` });
+      } catch {
+        // http 拦截器已处理通用错误提示
+      }
+    }
   }, [id]);
 
-  const onResubmit = async () => {
-    await completionApi.resubmit(id);
-    Taro.navigateTo({ url: `/pages/measuring/index?id=${id}` });
-  };
+  // 首次加载 payload 后，若所有 slots 均已填则直接提交
+  const payloadRef = useRef(payload);
+  payloadRef.current = payload;
+
+  useEffect(() => {
+    void completionApi.missingSlots(id).then((result) => {
+      const loaded = result as typeof payload;
+      setPayload(loaded);
+      // 加载完成后立即评估（适配已填完全部 slot 的情况）
+      const currentFilled = useAssessmentStore.getState().filledSlots as string[];
+      void evaluateQueue(loaded.missing_slots ?? [], currentFilled);
+    });
+  }, [id, evaluateQueue]);
+
+  // didShow：每次页面显示时重新评估（从 capture 页返回后）
+  Taro.useDidShow(() => {
+    const missingSlots = payloadRef.current.missing_slots ?? [];
+    const currentFilled = useAssessmentStore.getState().filledSlots as string[];
+    void evaluateQueue(missingSlots, currentFilled);
+  });
 
   const slots = payload.missing_slots ?? [];
   const unlocks = payload.unlock_dimensions ?? [];
+
+  const onStartQueue = () => {
+    const currentFilled = useAssessmentStore.getState().filledSlots as string[];
+    void evaluateQueue(slots, currentFilled);
+  };
 
   return (
     <View className="reshoot-page">
@@ -92,11 +144,13 @@ export default function Reshoot() {
       </View>
 
       <View className="reshoot-page__footer">
-        <View className="reshoot-page__cta" onClick={() => void onResubmit()}>
+        <View className="reshoot-page__cta" onClick={onStartQueue}>
           <Svg src={camera("#fff")} width={19} height={19} />
           <Text className="reshoot-page__cta-text">一键补拍全部</Text>
         </View>
-        <Text className="reshoot-page__skip">暂不补拍，查看当前报告</Text>
+        <Text className="reshoot-page__skip" onClick={() => void Taro.navigateBack()}>
+          暂不补拍，查看当前报告
+        </Text>
       </View>
     </View>
   );

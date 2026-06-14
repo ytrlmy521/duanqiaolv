@@ -28,6 +28,8 @@ interface ReportPartialProps {
     dimensions: Array<{ label: string; status?: string; score_range?: { median: number } }>;
     completeness?: { missing_slots?: string[] };
   };
+  /** 点击分享按钮的回调，由 report 页面注入。 */
+  onShare?: () => void;
 }
 
 /**
@@ -37,7 +39,7 @@ interface ReportPartialProps {
  * 跳转补全页；已评测维度列表（ScoreBar + 等级色分数）；待补拍维度列表（虚线 +
  * 待解锁徽标）。核心铁律：仅展示有证据的维度评分，其余诚实标记待补拍。
  */
-export function ReportPartial({ assessmentId, report }: ReportPartialProps) {
+export function ReportPartial({ assessmentId, report, onShare }: ReportPartialProps) {
   const missingSlots = report.completeness?.missing_slots ?? [];
   const evaluated = report.dimensions;
   const lockedDims = Array.from(new Set(missingSlots.flatMap((slot) => SLOT_DIMENSIONS[slot] ?? [slot])));
@@ -51,7 +53,11 @@ export function ReportPartial({ assessmentId, report }: ReportPartialProps) {
         title="局部评测报告"
         sub={report.label ?? `${evaluated.length} 项已测 · 待解锁总分`}
         back
-        right={<Svg src={share(C.ink)} width={20} height={20} />}
+        right={
+          <View data-testid="share-btn" onClick={onShare}>
+            <Svg src={share(C.ink)} width={20} height={20} />
+          </View>
+        }
       />
 
       <View className="report-partial__hero">
