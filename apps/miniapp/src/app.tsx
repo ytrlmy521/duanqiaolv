@@ -2,6 +2,7 @@ import { PropsWithChildren } from "react";
 import Taro from "@tarojs/taro";
 import { authApi, quotaApi } from "@/api/services";
 import { useAuthStore } from "@/store/authStore";
+import { OverlayHost } from "@/components/OverlayHost";
 import "./app.scss";
 
 /**
@@ -41,5 +42,10 @@ export default function App({ children }: PropsWithChildren) {
     }
   });
 
-  return children;
+  return (
+    <>
+      {children}
+      <OverlayHost />
+    </>
+  );
 }

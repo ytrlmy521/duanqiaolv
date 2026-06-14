@@ -1,0 +1,32 @@
+// ── 弹层宿主 ────────────────────────────────────────────────
+// 注意：.overlay-host 本身不设置任何遮罩/背景色，
+// 避免与 Sheet 组件自带的半透明遮罩叠加导致双重变暗，
+// 也不能阻挡全屏态组件（PurchasePackage 等）的交互区域。
+.overlay-host {
+  position: relative;
+}
+
+// ── 浮动关闭按钮 ─────────────────────────────────────────────
+// 定位于安全区顶部右侧，z-index 高于 Sheet/StateScreen（edge.scss 内最高为 auto，
+// 实际层叠由 stacking context 决定；此处取 9999 确保在任意弹层组件之上）。
+// 最小点击区域 88rpx × 88rpx，满足微信小程序触摸热区建议。
+.overlay-host__close {
+  position: fixed;
+  top: 88rpx;
+  right: 32rpx;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 44rpx;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.overlay-host__close-x {
+  font-size: 18px;
+  font-weight: 500;
+  color: #fff;
+  line-height: 1;
+}
