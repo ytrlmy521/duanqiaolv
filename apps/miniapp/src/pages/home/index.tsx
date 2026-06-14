@@ -122,13 +122,6 @@ export default function Home() {
         </View>
       </View>
 
-      <View
-        className="home__dev-entry"
-        onClick={() => Taro.navigateTo({ url: "/pages/dev-catalog/index" })}
-      >
-        <Text className="mono home__dev-entry-text">DEV · 边缘态预览目录 →</Text>
-      </View>
-
       <TabBar active="home" />
     </View>
   );

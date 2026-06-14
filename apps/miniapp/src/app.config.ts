@@ -12,7 +12,6 @@ export default defineAppConfig({
     "pages/report-detail/index",
     "pages/history/index",
     "pages/reshoot/index",
-    "pages/dev-catalog/index",
     "pages/profile/index"
   ],
   window: {

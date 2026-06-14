@@ -17,3 +17,9 @@ it("tapping 拍照检测 creates full assessment and navigates to collect", asyn
   await waitFor(() => expect(assessmentApi.create).toHaveBeenCalledWith("full", undefined));
   expect(Taro.navigateTo).toHaveBeenCalledWith({ url: "/pages/collect/index" });
 });
+
+it("does not render the DEV catalog entry in production", () => {
+  (assessmentApi.create as jest.Mock).mockResolvedValue({ assessment_id: "as_1", state: "CREATED" });
+  render(<Home />);
+  expect(screen.queryByText(/DEV/)).toBeNull();
+});
