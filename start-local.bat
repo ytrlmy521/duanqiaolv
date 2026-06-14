@@ -1,11 +1,5 @@
 @echo off
-chcp 65001 >nul
 setlocal
-
-REM ============================================================
-REM  窗鉴本地起栈启动器（菜单式）
-REM  可复制到桌面双击运行——项目根路径已硬编码，放哪都能跑。
-REM ============================================================
 
 set "PROJECT_ROOT=D:\my_project\duanqiaolv"
 set "PS_SCRIPT=%PROJECT_ROOT%\start-local.ps1"
@@ -14,8 +8,7 @@ where pwsh >nul 2>nul
 if %errorlevel%==0 (set "PSEXE=pwsh") else (set "PSEXE=powershell")
 
 if not exist "%PS_SCRIPT%" (
-    echo [错误] 找不到 %PS_SCRIPT%
-    echo 请确认 PROJECT_ROOT 路径是否正确。
+    echo [ERROR] Cannot find %PS_SCRIPT%
     pause
     exit /b 1
 )
@@ -23,17 +16,17 @@ if not exist "%PS_SCRIPT%" (
 :menu
 cls
 echo ============================================
-echo              窗鉴 本地起栈
+echo           Chuangjian Local Launcher
 echo ============================================
-echo   1. 起 CV(:8000) + 后端(:8880)
-echo   2. 起 CV + 后端 + 前端构建
-echo   3. 只构建前端
-echo   4. 只起后端(:8880)
-echo   5. 自定义参数
-echo   0. 退出
+echo   1. CV(:8000) + API(:8880)
+echo   2. CV + API + Frontend build
+echo   3. Frontend build only
+echo   4. API only(:8880)
+echo   5. Custom args
+echo   0. Exit
 echo ============================================
 set "ARGS="
-set /p choice=请输入选项并回车:
+set /p choice=Select option and press Enter:
 
 if "%choice%"=="0" exit /b 0
 if "%choice%"=="1" set "ARGS=-Services cv,api"
@@ -43,7 +36,7 @@ if "%choice%"=="4" set "ARGS=-Services api"
 if "%choice%"=="5" goto custom
 
 if not defined ARGS (
-    echo 无效选项，请重试...
+    echo Invalid option, retry...
     timeout /t 1 >nul
     goto menu
 )
@@ -51,17 +44,17 @@ goto run
 
 :custom
 echo.
-echo 示例: -Services api -ApiBase http://10.0.63.34:8880
-set /p ARGS=请输入参数:
+echo Example: -Services api -ApiBase http://10.0.63.34:8880
+set /p ARGS=Enter args:
 goto run
 
 :run
 echo.
-echo 执行: %PSEXE% ... %ARGS%
+echo Running: %PSEXE% start-local.ps1 %ARGS%
 echo.
 %PSEXE% -NoProfile -ExecutionPolicy Bypass -File "%PS_SCRIPT%" %ARGS%
 echo.
-echo ====== 命令已执行完毕（CV/后端在各自新窗口运行）======
-echo 按任意键返回菜单，或关闭本窗口退出。
+echo ====== Done (CV/API running in separate windows) ======
+echo Press any key to return to menu, or close this window to exit.
 pause >nul
 goto menu
