@@ -2,6 +2,14 @@ import { assessmentApi, imageApi, uploadApi } from "@/api/services";
 import { uploadToOss } from "@/adapters/upload";
 import { useAssessmentStore, type Slot } from "@/store/assessmentStore";
 
+/** 由本地文件扩展名推断 content_type（契约允许 jpeg/png/heic，缺省 jpeg）。 */
+function inferContentType(localPath: string): string {
+  const lower = localPath.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".heic")) return "image/heic";
+  return "image/jpeg";
+}
+
 /** uploadOne 的入参 */
 export interface UploadOneParams {
   assessmentId: string;
@@ -27,7 +35,8 @@ export interface UploadOneResult {
  * 单张图片上传流水线：OSS 直传 → 槽位识别（按需）→ 注册 → L1 质检。
  *
  * 执行步骤：
- * 1. 调用 uploadCredential 获取 OSS 直传凭证，再通过 uploadToOss 将文件上传至 OSS，返回 objectKey。
+ * 1. 按 assessmentId 与推断的 content_type 调用 uploadCredential 获取 OSS 直传凭证，
+ *    再通过 uploadToOss 将文件上传至 OSS，返回 objectKey。
  * 2. 若调用方未传入 slot，则调用 detectSlot 让 VLM 自动识别图位；否则直接使用传入值，不发请求。
  * 3. 调用 registerImage 将 objectKey 与 slot 绑定到评测记录，后端返回含 image_id 的 ImageRegistration 对象。
  * 4. 使用 image_id 调用 imageApi.qualityCheck 执行 L1 质检；质检失败（passed: false）属非阻断性结果，
@@ -38,8 +47,11 @@ export interface UploadOneResult {
  * @returns 解析后的图位、objectKey、imageId 与 L1 质检结果
  */
 export async function uploadOne({ assessmentId, localPath, slot }: UploadOneParams): Promise<UploadOneResult> {
-  // 步骤 1: 获取凭证并上传至 OSS
-  const credential = await assessmentApi.uploadCredential() as { object_key: string; upload_url: string };
+  // 步骤 1: 获取凭证并上传至 OSS（契约要求带 assessment_id 与 content_type）
+  const credential = await assessmentApi.uploadCredential(
+    assessmentId,
+    inferContentType(localPath)
+  ) as { object_key: string; upload_url: string };
   const objectKey = await uploadToOss(
     { objectKey: credential.object_key, uploadUrl: credential.upload_url },
     localPath

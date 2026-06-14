@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { View, Text } from "@tarojs/components";
+import { View, Text, Camera } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { Svg } from "@/components/Svg";
 import { StatusBar } from "@/components/StatusBar";
 import { closeX, bell, flipCamera, album, warning, check, viewfinderFrame, faintWindow } from "@/components/icons";
 import { C } from "@/styles/palette";
 import { camera } from "@/adapters/camera";
+import { goBack } from "@/utils/navigation";
 import { uploadOne } from "@/services/imagePipeline";
 import { useAssessmentStore } from "@/store/assessmentStore";
 import { useOverlayStore } from "@/store/overlayStore";
@@ -53,8 +54,7 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
 
   // 内部 hint 状态：由 initialHint prop 初始化，上传后可更新
   const [hint, setHint] = useState<string>(initialHint);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  // facing 保留供 Camera 组件 devicePosition 绑定（MVP 阶段已在 onFlip 中维护本地切换状态，待传入组件）
+  // facing 绑定到 <Camera devicePosition>，由 onFlip 切换前后摄像头
   const [facing, setFacing] = useState<"back" | "front">("back");
 
   /** 单次上传流程：拍摄/相册 → uploadOne → 处理质量结果 */
@@ -109,14 +109,19 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
     }
   };
 
-  /** 关闭：返回上一页 */
+  /** 关闭：安全返回上一页（栈底回退首页） */
   const onClose = (): void => {
-    Taro.navigateBack();
+    goBack();
   };
 
   /** 翻转：切换前后摄像头状态（供 Camera 组件 devicePosition 消费） */
   const onFlip = (): void => {
     setFacing((prev) => (prev === "back" ? "front" : "back"));
+  };
+
+  /** 相机错误（未授权 / 设备不可用）：非阻塞提示，不禁用界面 */
+  const onCameraError = (): void => {
+    setHint("无法打开相机，请在右上角菜单授予相机权限后重试");
   };
 
   return (
@@ -144,6 +149,12 @@ export default function Capture({ initialHint = "" }: { initialHint?: string }) 
       ) : null}
 
       <View className="capture__frame">
+        <Camera
+          className="capture__camera"
+          devicePosition={facing}
+          flash="off"
+          onError={onCameraError}
+        />
         <Svg src={faintWindow()} width={200} height={200} className="capture__frame-window" />
         <Svg src={viewfinderFrame(C.accent)} width={220} height={240} className="capture__frame-marks" />
         <View className="capture__frame-guide">

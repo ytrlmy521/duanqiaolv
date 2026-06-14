@@ -3,6 +3,7 @@ import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useAssessmentStore } from "@/store/assessmentStore";
 import { useOverlayStore } from "@/store/overlayStore";
+import { goBack } from "@/utils/navigation";
 import { useAssessmentPolling } from "@/hooks/useAssessmentPolling";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
@@ -43,7 +44,7 @@ export default function Measuring() {
       useOverlayStore.getState().open("AnalysisFail", {
         onRetry: () => {
           useOverlayStore.getState().close();
-          void Taro.navigateBack();
+          goBack();
         }
       });
     }

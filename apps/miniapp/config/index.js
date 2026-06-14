@@ -11,6 +11,13 @@ module.exports = defineConfig({
   sourceRoot: "src",
   outputRoot: "dist",
   plugins: [],
+  // API 基址：构建期注入。缺省指向开发机局域网 IP（手机与电脑同网段，
+  // 真机可达 Prism Mock）。需切换时：TARO_APP_API_BASE=http://x.x.x.x:4010 npm run build:weapp
+  defineConstants: {
+    "process.env.TARO_APP_API_BASE": JSON.stringify(
+      process.env.TARO_APP_API_BASE || "http://10.0.63.34:4010"
+    )
+  },
   alias: {
     "@": path.resolve(__dirname, "..", "src")
   },

@@ -1,13 +1,13 @@
 import { View, Text } from "@tarojs/components";
-import Taro from "@tarojs/taro";
 import { Svg } from "@/components/Svg";
 import { backChevron } from "@/components/icons";
+import { goBack } from "@/utils/navigation";
 
 /**
  * 顶部导航栏（设计稿：居中标题 + 可选副标题，左返回箭头，右插槽）。
  *
  * @param light 深色背景上使用时置白。
- * @param onBack 自定义返回行为；缺省调用 Taro.navigateBack。
+ * @param onBack 自定义返回行为；缺省调用 goBack（栈底回退首页）。
  */
 export function NavBar({
   title,
@@ -29,7 +29,7 @@ export function NavBar({
       onBack();
       return;
     }
-    void Taro.navigateBack();
+    goBack();
   };
 
   return (

@@ -2,7 +2,9 @@ import Taro from "@tarojs/taro";
 import { useAuthStore } from "@/store/authStore";
 import { useOverlayStore } from "@/store/overlayStore";
 
-const BASE_URL = "http://localhost:4010";
+// 构建期由 config/index.js defineConstants 注入；缺省指向开发机局域网 IP
+// （真机与电脑同网段可达 Prism Mock）。需切换用 TARO_APP_API_BASE 覆盖。
+const BASE_URL = process.env.TARO_APP_API_BASE || "http://10.0.63.34:4010";
 
 export class ApiError extends Error {
   code: string;

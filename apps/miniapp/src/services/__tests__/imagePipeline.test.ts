@@ -20,6 +20,7 @@ describe("imagePipeline", () => {
 
     const result = await uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg", slot: "CORNER" });
 
+    expect(assessmentApi.uploadCredential).toHaveBeenCalledWith("as_1", "image/jpeg");
     expect(uploadApi.detectSlot).not.toHaveBeenCalled();
     expect(imageApi.qualityCheck).toHaveBeenCalledWith("img_1");
     expect(result.slot).toBe("CORNER");

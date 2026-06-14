@@ -19,7 +19,10 @@ Taro 3 + React + TypeScript + Zustand + Sass。
 - 拍摄取景
 - 测量分析中
 
-请求层默认指向 `http://localhost:4010` 的 Prism Mock。
+请求层默认指向 `http://10.0.63.34:4010`（开发机局域网 IP）的 Prism Mock，便于真机调试。
+切换基址用构建期环境变量 `TARO_APP_API_BASE`（见 `config/index.js`）。真机需：
+① Prism 以 `--host 0.0.0.0` 启动（见 `contracts` 的 `npm run mock`）；
+② 微信开发者工具勾选「不校验合法域名」。
 
 ## 7B 扩展
 

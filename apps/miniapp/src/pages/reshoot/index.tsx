@@ -3,6 +3,7 @@ import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { completionApi } from "@/api/services";
 import { useAssessmentStore, Slot } from "@/store/assessmentStore";
+import { goBack } from "@/utils/navigation";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
 import { WinGlyph } from "@/components/WinGlyph";
@@ -153,7 +154,7 @@ export default function Reshoot() {
           <Svg src={camera("#fff")} width={19} height={19} />
           <Text className="reshoot-page__cta-text">一键补拍全部</Text>
         </View>
-        <Text className="reshoot-page__skip" onClick={() => void Taro.navigateBack()}>
+        <Text className="reshoot-page__skip" onClick={goBack}>
           暂不补拍，查看当前报告
         </Text>
       </View>

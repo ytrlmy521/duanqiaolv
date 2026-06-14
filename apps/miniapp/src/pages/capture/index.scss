@@ -77,12 +77,23 @@ $cap-bg: #15171c;
   background: radial-gradient(circle at 50% 42%, #2c2f36 0%, #1a1c21 70%);
 }
 
+// 实时相机预览：铺满取景区，置于装饰层之下
+.capture__camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
 .capture__frame-window {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   opacity: 0.5;
+  z-index: 1;
 }
 
 .capture__frame-marks {
@@ -90,10 +101,12 @@ $cap-bg: #15171c;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  z-index: 1;
 }
 
 .capture__frame-guide {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 6px;

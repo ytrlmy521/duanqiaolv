@@ -35,7 +35,7 @@ async function launchPrism() {
 function startOnUnix() {
   const child = spawn(
     "npm",
-    ["exec", "--", "prism", "mock", "openapi.yaml", "--port", String(PORT)],
+    ["exec", "--", "prism", "mock", "openapi.yaml", "--port", String(PORT), "--host", "0.0.0.0"],
     {
       cwd: process.cwd(),
       detached: true,
@@ -51,7 +51,7 @@ function startOnUnix() {
 async function startOnWindows() {
   const psCommand = [
     "$proc = Start-Process -FilePath 'npm.cmd'",
-    "-ArgumentList @('exec','--','prism','mock','openapi.yaml','--port','4010')",
+    "-ArgumentList @('exec','--','prism','mock','openapi.yaml','--port','4010','--host','0.0.0.0')",
     `-WorkingDirectory '${escapePowerShellLiteral(process.cwd())}'`,
     "-WindowStyle Hidden",
     "-PassThru",

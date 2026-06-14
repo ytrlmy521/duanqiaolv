@@ -20,7 +20,10 @@ export const quotaApi = {
 export const assessmentApi = {
   create: (mode: "full" | "partial", label?: string) =>
     http.post<AssessmentCreateResponse>("/assessments", { mode, label }),
-  uploadCredential: () => http.get<UploadCredential>("/upload-credential"),
+  uploadCredential: (assessmentId: string, contentType: string) =>
+    http.get<UploadCredential>(
+      `/upload-credential?assessment_id=${encodeURIComponent(assessmentId)}&content_type=${encodeURIComponent(contentType)}`
+    ),
   registerImage: (assessmentId: string, objectKey: string, slot: string) =>
     http.post(`/assessments/${assessmentId}/images`, { object_key: objectKey, slot }),
   submit: (id: string) => http.post(`/assessments/${id}/submit`),

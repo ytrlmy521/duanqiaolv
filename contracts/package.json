@@ -10,7 +10,7 @@
   },
   "scripts": {
     "lint": "spectral lint openapi.yaml cv-service.yaml --ruleset .spectral.yaml",
-    "mock": "prism mock openapi.yaml --port 4010",
+    "mock": "prism mock openapi.yaml --port 4010 --host 0.0.0.0",
     "mock:detached": "node ./scripts/mock-detached.mjs",
     "test": "vitest run"
   },
