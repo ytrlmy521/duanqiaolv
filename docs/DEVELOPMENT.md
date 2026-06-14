@@ -28,11 +28,12 @@
 | **契约 + Mock** | `contracts/` | ✅ Lint 0 error，5 tests passed |
 | **CV 服务** | `services/cv/` | ✅ 27/27 pytest passed |
 | **后端骨架** | `services/api/` | ✅ 代码完整；本地需 JDK 17 跑测试 |
-| **前端全屏** | `apps/miniapp/` | ✅ 24/24 Jest passed，10 屏覆盖 |
+| **前端全屏** | `apps/miniapp/` | ✅ 10 屏 + 29 弹窗已落地 |
 | **评测引擎** | `services/api/` | ✅ 已提交（`953c174`） |
 | **计费/限流** | `services/api/` | ✅ 已提交并推送（`c761ad8`） |
 | **补全重算** | `services/api/` | ✅ 已提交（`7ecb06a`） |
-| **历史管理/分享** | `services/api/` | 🟡 当前工作区已实现并通过本地全量测试，待提交 |
+| **历史管理/分享** | `services/api/` | ✅ 已提交（`ae2a249`） |
+| **前端接线** | `apps/miniapp/` | ✅ 已合入 main（`ae518c6`，22 suites/77 Jest） |
 | **外部依赖生产化** | `services/api/` | 📝 计划已写，待执行 |
 
 ## 技术栈锁定
@@ -55,8 +56,9 @@
 | 8 | 外部依赖落地轨 | `2026-06-13-external-deps-track.md` | 计划 5A 提交后 |
 | 7A | 前端基建 + 4 屏（Taro） | `2026-06-12-frontend-7a-intake-track.md` | 计划 1 ✓ |
 | 7B | 前端报告 + 6 屏（Taro） | `2026-06-12-frontend-7b-report-track.md` | 计划 7A ✓ |
+| 7C | 前端接线（弹窗/错误映射/取图管线） | `2026-06-14-frontend-wiring-track.md` | 计划 7B ✓ |
 
-已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6**。当前建议顺序：先整理并提交 5A，再执行计划 8。
+已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6 → 7C**。当前建议顺序：执行计划 8（外部依赖落地）。
 
 ## 编码规范
 

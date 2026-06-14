@@ -46,7 +46,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 工作流:`brainstorming` → `writing-plans` → 执行(`subagent-driven-development` 或 `executing-plans`)。计划**临执行前才写**,不一次性写完全部,避免下游过时。
 
-**计划状态（截至 2026-06-13）：**
+**计划状态（截至 2026-06-14）：**
 
 | 计划 | 文件 | 状态 |
 |---|---|---|
@@ -58,10 +58,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 4. 评测引擎轨 | `docs/superpowers/plans/2026-06-13-assessment-engine-track.md` | ✅ 完成并提交（`953c174`） |
 | 5. 补全增量重算轨 | `docs/superpowers/plans/2026-06-13-completion-recompute-track.md` | ✅ 已提交（`7ecb06a`，28 tests） |
 | 6. 计费支付+防刷轨 | `docs/superpowers/plans/2026-06-13-billing-rate-limiting-track.md` | ✅ 已提交并推送（`c761ad8`） |
-| 5A. 历史管理+分享轨 | `docs/superpowers/plans/2026-06-13-history-share-track.md` | 🟡 当前工作区已实现并通过本地全量测试，待提交 |
+| 5A. 历史管理+分享轨 | `docs/superpowers/plans/2026-06-13-history-share-track.md` | ✅ 已提交（`ae2a249`） |
+| 7C. 前端接线轨 | `docs/superpowers/plans/2026-06-14-frontend-wiring-track.md` | ✅ 已合入 main（`ae518c6`，22 suites/77 Jest） |
 | 8. 外部依赖落地轨 | `docs/superpowers/plans/2026-06-13-external-deps-track.md` | 📝 计划已写，待执行 |
 
-**下一步：** 先整理并提交计划 5A 当前工作区变更；计划 8 随后执行。
+**下一步：** 执行计划 8（外部依赖落地：真实 OSS/支付/VLM，含接线轨遗留的 MultiPickBest、低置信改图位、BASE_URL 环境化等 MVP gap）。
 
 ## 命令（各子项目）
 

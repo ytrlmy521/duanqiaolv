@@ -1,6 +1,6 @@
 # 前端真实流程接线设计文档
 
-> 日期: 2026-06-14 | 能力域: 前端 10 屏 + PRD §2.3 异常状态映射 + 后端契约接线 | 状态: 已决策, 待拆实现计划
+> 日期: 2026-06-14 | 能力域: 前端 10 屏 + PRD §2.3 异常状态映射 + 后端契约接线 | 状态: 已实现并合入 main（`ae518c6`，对应实现计划 `docs/superpowers/plans/2026-06-14-frontend-wiring-track.md`）
 > 真值源: `窗鉴-PRD-功能需求文档.md`, `contracts/openapi.yaml`, `apps/miniapp/src/components/edge/*`, `untitled/project/窗鉴 UI Design.html`
 
 ## 1. 背景与范围
