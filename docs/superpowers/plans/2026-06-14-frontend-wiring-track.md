@@ -196,13 +196,13 @@ The following table was verified against the current source on 2026-06-14 — re
 | ShareSheet | onCancel | onCancel → close |
 | StateResume | onWait, onLeave | onLeave → close |
 | Timeout | onRetry, onContact | onRetry → close |
-| UnassessableReport | onRecheck | onRecheck → close (business, see note) |
+| **UnassessableReport** | **onRecheck only** | **business action, NOT close → rely on floating ✕** |
 | UploadFail | onSkipAll | onSkipAll → close |
 | **MultiWindowWarn** | **(no props, no close control)** | **no internal close → rely on floating ✕** |
 | **PurchasePackage** | **onBuy only (no cancel)** | **no internal close → rely on floating ✕** |
 | **ReshootList** | **onReshootAll only** | **business action, NOT close → rely on floating ✕** |
 
-The three bold rows have no internal close control. They are closed by the floating ✕ added in Step 4. `ReshootList.onReshootAll` and `UnassessableReport.onRecheck` are forward business actions — when these overlays are opened from a real flow, the caller passes the real business callback via `props`, which overrides the adapter default.
+The four bold rows (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`, `UnassessableReport`) have no internal close/cancel control. They are closed by the floating ✕ added in Step 4. `ReshootList.onReshootAll` and `UnassessableReport.onRecheck` are forward business actions, NOT close — the adapter does NOT map them to `close`; the caller passes the real business callback via `props` when opening from a real flow.
 
 - [ ] **Step 1: Write the failing host test**
 
@@ -316,12 +316,14 @@ export const overlayRegistry: Record<OverlayKind, ComponentType<OverlayAdapterPr
   ShareSheet: ({ close, ...props }) => <ShareSheet onCancel={close} {...props} />,
   StateResume: ({ close, ...props }) => <StateResume onLeave={close} {...props} />,
   Timeout: ({ close, ...props }) => <Timeout onRetry={close} {...props} />,
-  UnassessableReport: ({ close, ...props }) => <UnassessableReport onRecheck={close} {...props} />,
+  // onRecheck is the forward business action, NOT a close. Caller passes the
+  // real callback via props; closing goes through the floating ✕.
+  UnassessableReport: ({ close: _close, ...props }) => <UnassessableReport {...props} />,
   UploadFail: ({ close, ...props }) => <UploadFail onSkipAll={close} {...props} />
 };
 ```
 
-This registry must stay aligned with the actual props in `apps/miniapp/src/components/edge/*.tsx` (Step 0 table). Components without an explicit cancel/close control (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`) drop the injected `close` from their props and are closed by the floating ✕ in Step 4. Forward business actions (`onReshootAll`, `onRecheck`, `PurchasePackage.onBuy`) are supplied by the caller via `props`.
+This registry must stay aligned with the actual props in `apps/miniapp/src/components/edge/*.tsx` (Step 0 table). Components without an explicit cancel/close control (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`, `UnassessableReport`) drop the injected `close` from their props and are closed by the floating ✕ in Step 4. Forward business actions (`onReshootAll`, `onRecheck`, `PurchasePackage.onBuy`) are supplied by the caller via `props`.
 
 - [ ] **Step 4: Create `OverlayHost` with a floating close affordance (no full-screen backdrop)**
 
@@ -756,7 +758,7 @@ git commit -m "docs(miniapp): document frontend wiring workflow"
 - `MultiWindowWarn` is not actively triggered from any MVP flow (its option list has no wired actions); it remains registered for `dev-catalog` parity and the catalog/floating-✕ path only.
 
 **Close-path correctness (N2 fix):**
-- `OverlayHost` provides a single floating ✕ rather than a full-screen backdrop, so overlays without an internal cancel control (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`) can still be dismissed. `Sheet`'s scrim has no click-to-close logic, so this affordance is the guaranteed exit. `dismissible:false` hides it for forced states.
+- `OverlayHost` provides a single floating ✕ rather than a full-screen backdrop, so overlays without an internal cancel control (`MultiWindowWarn`, `PurchasePackage`, `ReshootList`, `UnassessableReport`) can still be dismissed. `Sheet`'s scrim has no click-to-close logic, so this affordance is the guaranteed exit. `dismissible:false` hides it for forced states.
 
 **Placeholder scan:**
 - No unspecified future tasks remain in the execution steps. Quality check now uses the contract path `POST /images/{id}/quality-check` after image registration.
