@@ -53,7 +53,7 @@ export interface OverlayEntry {
   dismissible?: boolean;
 }
 
-interface OverlayState {
+export interface OverlayState {
   /** 当前弹层栈，栈顶为最后一个元素 */
   stack: OverlayEntry[];
   /** 返回当前栈顶弹层，若栈为空则返回 undefined */
@@ -74,8 +74,8 @@ export const useOverlayStore = create<OverlayState>((set, get) => ({
   stack: [],
 
   top: () => {
-    const s = get().stack;
-    return s.length > 0 ? s[s.length - 1] : undefined;
+    const stack = get().stack;
+    return stack.length > 0 ? stack[stack.length - 1] : undefined;
   },
 
   open: (kind, props, options) =>
