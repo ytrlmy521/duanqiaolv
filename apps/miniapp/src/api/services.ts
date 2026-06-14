@@ -49,3 +49,7 @@ export const completionApi = {
 export const uploadApi = {
   detectSlot: (objectKey: string) => http.post("/images:detect-slot", { object_key: objectKey })
 };
+
+export const imageApi = {
+  qualityCheck: (imageId: string) => http.post(`/images/${imageId}/quality-check`)
+};
