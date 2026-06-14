@@ -30,8 +30,7 @@ function openGlobalOverlay(error: ApiError): void {
   const overlay = useOverlayStore.getState();
   if (error.status === 401) overlay.open("LoginSheet");
   else if (error.status === 402 && error.code === "QUOTA_EXCEEDED") overlay.open("QuotaExhausted");
-  else if (error.status === 429 && error.code === "CONCURRENT_LIMIT_EXCEEDED") overlay.open("RateLimited");
-  else if (error.status === 429 && error.code === "RATE_LIMITED") overlay.open("RateLimited");
+  else if (error.status === 429 && (error.code === "CONCURRENT_LIMIT_EXCEEDED" || error.code === "RATE_LIMITED")) overlay.open("RateLimited");
   else if (error.status === 429 && error.code === "UPLOAD_LIMIT_EXCEEDED") overlay.open("UploadFail");
   else if (error.status >= 500) overlay.open("ServiceDown");
 }

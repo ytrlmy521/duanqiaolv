@@ -14,6 +14,7 @@ describe("http", () => {
       freeRemaining: 0,
       paidBalance: 0
     });
+    useOverlayStore.setState({ stack: [] });
     (Taro.request as jest.Mock).mockReset();
   });
 
@@ -79,5 +80,23 @@ describe("http overlay mapping", () => {
     });
     await expect(http.post("/auth/sms")).rejects.toBeInstanceOf(ApiError);
     expect(useOverlayStore.getState().stack).toEqual([]);
+  });
+
+  it("opens RateLimited for 429 CONCURRENT_LIMIT_EXCEEDED", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 429,
+      data: { code: "CONCURRENT_LIMIT_EXCEEDED", message: "too many" }
+    });
+    await expect(http.post("/assessments")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("RateLimited");
+  });
+
+  it("opens UploadFail for 429 UPLOAD_LIMIT_EXCEEDED", async () => {
+    (Taro.request as jest.Mock).mockResolvedValue({
+      statusCode: 429,
+      data: { code: "UPLOAD_LIMIT_EXCEEDED", message: "upload limit" }
+    });
+    await expect(http.post("/assessments")).rejects.toBeInstanceOf(ApiError);
+    expect(useOverlayStore.getState().top()?.kind).toBe("UploadFail");
   });
 });
