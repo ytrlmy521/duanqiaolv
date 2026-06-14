@@ -7,7 +7,8 @@ Taro 3 + React + TypeScript + Zustand + Sass。
 - `npm install`
 - `npm run gen:api`
 - `npm test`
-- `npm run dev:weapp`
+- `npm run build:weapp`
+- 微信开发者工具导入 `dist/`
 
 ## 当前范围
 

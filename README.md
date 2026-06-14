@@ -56,11 +56,14 @@ uv run uvicorn app.main:app --port 8000
 
 # 小程序前端
 cd apps/miniapp
-npm install && npm test && npm run dev:weapp
+npm install && npm test
+npm run build:weapp
+# 然后在微信开发者工具导入 apps/miniapp/dist
 
 # 后端 API
 cd services/api
-mvn test && mvn spring-boot:run
+mvn test
+mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
 ### 一键本地启动
@@ -71,7 +74,7 @@ mvn test && mvn spring-boot:run
 
 这个脚本会先把 `.env.local` 里的变量载入当前 PowerShell 进程，再启动 `services/api` 的 `local` profile。
 
-后端要求 `JDK 17` 与 `Maven 3.9+`；关键环境变量见 [C:\Users\User\Documents\duanqiaolv\CLAUDE.md](C:\Users\User\Documents\duanqiaolv\CLAUDE.md)。
+后端要求 `JDK 17` 与 `Maven 3.9+`；`local` profile 默认跑在 `8880` 端口；关键环境变量见 `CLAUDE.md`。
 
 ---
 

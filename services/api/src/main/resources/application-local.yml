@@ -7,6 +7,8 @@ spring:
       host: ${REDIS_HOST:49.232.248.135}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+server:
+  port: 8880
 app:
   worker:
     enabled: true

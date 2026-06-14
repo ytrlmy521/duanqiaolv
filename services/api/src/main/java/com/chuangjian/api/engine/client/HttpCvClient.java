@@ -1,14 +1,12 @@
 package com.chuangjian.api.engine.client;
 
 import com.chuangjian.api.engine.config.CvProperties;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.Map;
 
 @Component
-@ConditionalOnMissingBean(CvClient.class)
 public class HttpCvClient implements CvClient {
 
     private final RestClient restClient;

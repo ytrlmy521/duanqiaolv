@@ -90,10 +90,13 @@ cd services/cv && uv run uvicorn app.main:app --port 8000
 
 # 前端（Node 22 / npm）
 cd apps/miniapp && npm install && npm test
-cd apps/miniapp && npm run dev:weapp          # 微信开发者工具预览
+cd apps/miniapp && npm run build:weapp        # 生成可导入的小程序产物到 dist/
+# 微信开发者工具导入 apps/miniapp/dist
 
 # 后端（需 JDK 17 + Maven 3.9+）
 cd services/api && mvn test
-cd services/api && mvn spring-boot:run
+cd services/api && mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 # 环境变量：DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET
 ```
+
+`local` profile 默认监听 `8880` 端口；也可直接执行仓根 `.\start-local.ps1` 自动载入 `.env.local` 后启动。

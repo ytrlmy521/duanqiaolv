@@ -17,6 +17,9 @@ export default defineAppConfig({
   },
   tabBar: {
     custom: false,
-    list: [{ pagePath: "pages/home/index", text: "首页" }]
+    list: [
+      { pagePath: "pages/home/index", text: "首页" },
+      { pagePath: "pages/history/index", text: "记录" }
+    ]
   }
 });

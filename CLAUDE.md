@@ -75,10 +75,11 @@ cd contracts && npm install && npm run lint && npm test && npm run mock
 cd services/cv && uv sync && uv run pytest -v && uv run uvicorn app.main:app --port 8000
 
 # 前端（Taro / Node 22）
-cd apps/miniapp && npm install && npm test && npm run dev:weapp
+cd apps/miniapp && npm install && npm test && npm run build:weapp
+# 微信开发者工具导入 apps/miniapp/dist
 
 # 后端（需 JDK 17 + Maven 3.9+）
-cd services/api && mvn test && mvn spring-boot:run
+cd services/api && mvn test && mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 # 关键环境变量: DB_URL DB_USER DB_PASSWORD REDIS_HOST REDIS_PORT JWT_SECRET
 ```
 
