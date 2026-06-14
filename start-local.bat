@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-setlocal enabledelayedexpansion
+setlocal
 
 REM ============================================================
 REM  窗鉴本地起栈启动器（菜单式）
@@ -10,7 +10,6 @@ REM ============================================================
 set "PROJECT_ROOT=D:\my_project\duanqiaolv"
 set "PS_SCRIPT=%PROJECT_ROOT%\start-local.ps1"
 
-REM 选 PowerShell 7（pwsh）优先，回退 Windows PowerShell
 where pwsh >nul 2>nul
 if %errorlevel%==0 (set "PSEXE=pwsh") else (set "PSEXE=powershell")
 
@@ -36,16 +35,19 @@ echo ============================================
 set "ARGS="
 set /p choice=请输入选项并回车:
 
-if "%choice%"=="1" ( set "ARGS=-Services cv,api" & goto run )
-if "%choice%"=="2" ( set "ARGS=-Services all" & goto run )
-if "%choice%"=="3" ( set "ARGS=-Services frontend" & goto run )
-if "%choice%"=="4" ( set "ARGS=-Services api" & goto run )
-if "%choice%"=="5" goto custom
 if "%choice%"=="0" exit /b 0
+if "%choice%"=="1" set "ARGS=-Services cv,api"
+if "%choice%"=="2" set "ARGS=-Services all"
+if "%choice%"=="3" set "ARGS=-Services frontend"
+if "%choice%"=="4" set "ARGS=-Services api"
+if "%choice%"=="5" goto custom
 
-echo 无效选项，请重试...
-timeout /t 1 >nul
-goto menu
+if not defined ARGS (
+    echo 无效选项，请重试...
+    timeout /t 1 >nul
+    goto menu
+)
+goto run
 
 :custom
 echo.
@@ -55,9 +57,9 @@ goto run
 
 :run
 echo.
-echo ^>^>^> 执行: %PSEXE% -File start-local.ps1 !ARGS!
+echo 执行: %PSEXE% ... %ARGS%
 echo.
-%PSEXE% -NoProfile -ExecutionPolicy Bypass -File "%PS_SCRIPT%" !ARGS!
+%PSEXE% -NoProfile -ExecutionPolicy Bypass -File "%PS_SCRIPT%" %ARGS%
 echo.
 echo ====== 命令已执行完毕（CV/后端在各自新窗口运行）======
 echo 按任意键返回菜单，或关闭本窗口退出。
