@@ -62,8 +62,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 7C. 前端接线轨 | `docs/superpowers/plans/2026-06-14-frontend-wiring-track.md` | ✅ 已合入 main（`ae518c6`，22 suites/77 Jest） |
 | 8. 外部依赖落地轨 | `docs/superpowers/plans/2026-06-13-external-deps-track.md` | ✅ 已完成（OSS PostObject 签名 / VLM 重试 / Redis XREADGROUP+XACK / Testcontainers；`89b0b51` 修复 @Primary 冲突，后端 26 tests 绿）|
 | L2. Layer 2 前端打通轨 | `docs/superpowers/plans/2026-06-15-layer2-frontend-track.md` | ✅ Task 1–6 完成（切真后端 :8880 / PostObject 直传 / refresh 续期 / 微信登录页 / 我的 Tab / 删 DEV，94 Jest 绿）|
+| P0/P1 前端主流程收口轨 | `docs/superpowers/plans/2026-06-15-p0p1-frontend-flow-track.md` | ✅ 当前分支已完成（首页最近检测 / 随手上传 / 采集槽位删改 / 测量排队态 / 补拍新解锁提示） |
+| P0/P1 计费边缘态收口轨 | `docs/superpowers/plans/2026-06-15-p0p1-billing-edge-track.md` | ✅ 当前分支已完成（购买次数包 / mock 支付回调 / 钱包流水 / 配额刷新 / 若干边缘弹层入口） |
+| P0/P1 后端图位/质检语义收口轨 | `docs/superpowers/plans/2026-06-15-p0p1-backend-quality-slot-track.md` | ✅ 当前分支已完成（UNKNOWN 不入 filled slots / `QUALITY_PENDING` 与 `QUALITY_REJECTED` 分离 / 422 质量打回响应契约化） |
 
-**下一步：** 执行 Layer 2 前端 Task 7（端到端真栈冒烟，手动起栈见 `docs/superpowers/plans/2026-06-15-layer2-frontend-track.md`）。遗留 MVP gap：MultiPickBest、低置信改图位；二期：微信登录服务端校验、微信支付资金链路。
+**下一步：** 在当前分支做真栈端到端冒烟（Layer 2 Task 7 + P0/P1 接线联调）。遗留 MVP gap：`MultiPickBest`、手机号验证码 UI；二期：微信登录服务端校验、真实微信支付资金链路。
 
 ## 命令（各子项目）
 

@@ -17,7 +17,7 @@
 
 ## 当前阶段状态
 
-**2026-06-14 更新：** MVP 各轨落地；外部依赖生产化与 Layer 2 前后端打通完成。
+**2026-06-15 更新：** MVP 各轨落地；外部依赖生产化、Layer 2 前后端打通、P0/P1 主流程接线与质量门控语义收口已在当前分支完成。
 
 | 产出 | 位置 | 状态 |
 |---|---|---|
@@ -36,6 +36,9 @@
 | **前端接线** | `apps/miniapp/` | ✅ 已合入 main（`ae518c6`） |
 | **外部依赖生产化** | `services/api/` | ✅ OSS PostObject / VLM 重试 / Redis XREADGROUP（`89b0b51` 修 @Primary 冲突）|
 | **Layer 2 前后端打通** | `apps/miniapp/` | ✅ 切真后端 :8880 / PostObject 直传 / 微信登录 / 我的 Tab，Task 7 真栈冒烟待手动 |
+| **P0/P1 前端主流程收口** | `apps/miniapp/` | ✅ 当前分支完成（首页最近检测 / 随手上传 / 采集删改 / 排队态 / 补拍新解锁提示） |
+| **P0/P1 计费边缘态收口** | `apps/miniapp/` | ✅ 当前分支完成（购买次数包 / mock 支付回调 / 钱包流水 / 配额刷新） |
+| **P0/P1 后端图位/质检语义收口** | `services/api/` | ✅ 当前分支完成（`QUALITY_PENDING`、`QUALITY_PASSED`、`QUALITY_REJECTED` 语义对齐；422 质量打回响应契约化） |
 
 ## 技术栈锁定
 
@@ -59,9 +62,12 @@
 | 7B | 前端报告 + 6 屏（Taro） | `2026-06-12-frontend-7b-report-track.md` | 计划 7A ✓ |
 | 7C | 前端接线（弹窗/错误映射/取图管线） | `2026-06-14-frontend-wiring-track.md` | 计划 7B ✓ |
 | L2 | Layer 2 前端打通（切真后端/微信登录/我的 Tab） | `2026-06-15-layer2-frontend-track.md` | 计划 8 ✓ |
+| P0/P1-FE | P0/P1 前端主流程收口 | `2026-06-15-p0p1-frontend-flow-track.md` | L2 ✓ |
+| P0/P1-Billing | P0/P1 计费边缘态收口 | `2026-06-15-p0p1-billing-edge-track.md` | 计划 6 / L2 ✓ |
+| P0/P1-BE | P0/P1 后端图位/质检语义收口 | `2026-06-15-p0p1-backend-quality-slot-track.md` | 计划 3 / 4 / 8 ✓ |
 
-已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6 → 7C → 8 / L2**。
-下一步：L2 Task 7 端到端真栈冒烟（手动起栈：`.\start-local.ps1 -Services all`）。
+已走通关键路径：**计划 1 →（2 / 3 / 7A 并行）→ 7B → 4 → 5 → 5A / 6 → 7C → 8 / L2 → P0/P1 收口**。
+下一步：L2 Task 7 + P0/P1 收口后的端到端真栈冒烟（手动起栈：`.\start-local.ps1 -Services all`）。
 
 ## 编码规范
 
