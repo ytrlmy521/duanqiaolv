@@ -34,8 +34,10 @@ class ResubmitIncrementalIT extends AbstractApiIT {
     }
 
     private void addImage(String assessmentId, String slot) {
-        http.exchange("/assessments/" + assessmentId + "/images", HttpMethod.POST,
-                new HttpEntity<>(Map.of("object_key", assessmentId + "/" + slot + ".jpg", "slot", slot), headers), Map.class);
+        Map registered = http.exchange("/assessments/" + assessmentId + "/images", HttpMethod.POST,
+                new HttpEntity<>(Map.of("object_key", assessmentId + "/" + slot + ".jpg", "slot", slot), headers), Map.class)
+                .getBody();
+        http.exchange("/images/" + registered.get("image_id") + "/quality-check", HttpMethod.POST, new HttpEntity<>(headers), Map.class);
     }
 
     private void runWorker(String assessmentId) {

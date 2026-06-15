@@ -29,8 +29,9 @@ class SubmitRateLimitIT extends AbstractApiIT {
                 new HttpEntity<>(Map.of("mode", "full"), headers), Map.class).getBody();
         String id = String.valueOf(created.get("assessment_id"));
         for (String slot : List.of("OVERALL", "CORNER", "HARDWARE")) {
-            http.exchange("/assessments/" + id + "/images", HttpMethod.POST,
-                    new HttpEntity<>(Map.of("object_key", id + "/" + slot + ".jpg", "slot", slot), headers), Map.class);
+            Map registered = http.exchange("/assessments/" + id + "/images", HttpMethod.POST,
+                    new HttpEntity<>(Map.of("object_key", id + "/" + slot + ".jpg", "slot", slot), headers), Map.class).getBody();
+            http.exchange("/images/" + registered.get("image_id") + "/quality-check", HttpMethod.POST, new HttpEntity<>(headers), Map.class);
         }
         return id;
     }

@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 @Slf4j
@@ -57,6 +58,8 @@ public class AssessmentService {
     private final RateLimiter rateLimiter;
     private final RateLimitProperties rateLimitProperties;
     private final MissingSlotDeriver missingSlotDeriver;
+    private final SlotDetectionService slotDetectionService;
+    private final ImageQualityService imageQualityService;
 
     public AssessmentService(
             AssessmentMapper assessmentMapper,
@@ -68,7 +71,9 @@ public class AssessmentService {
             ObjectMapper objectMapper,
             RateLimiter rateLimiter,
             RateLimitProperties rateLimitProperties,
-            MissingSlotDeriver missingSlotDeriver
+            MissingSlotDeriver missingSlotDeriver,
+            SlotDetectionService slotDetectionService,
+            ImageQualityService imageQualityService
     ) {
         this.assessmentMapper = assessmentMapper;
         this.assessmentImageMapper = assessmentImageMapper;
@@ -80,6 +85,8 @@ public class AssessmentService {
         this.rateLimiter = rateLimiter;
         this.rateLimitProperties = rateLimitProperties;
         this.missingSlotDeriver = missingSlotDeriver;
+        this.slotDetectionService = slotDetectionService;
+        this.imageQualityService = imageQualityService;
     }
 
     /**
@@ -174,7 +181,10 @@ public class AssessmentService {
         if (assessmentImageMapper.selectByAssessmentId(assessmentId).size() >= rateLimitProperties.getMaxImagesPerAssessment()) {
             throw new BusinessException(ErrorCode.UPLOAD_LIMIT_EXCEEDED);
         }
-        String slot = request.getSlot() != null ? request.getSlot() : detectSlotFromObjectKey(request.getObjectKey());
+        SlotDetectionService.DetectionResult detectionResult = request.getSlot() != null
+                ? new SlotDetectionService.DetectionResult(request.getSlot(), 1.0d, List.of(), false)
+                : slotDetectionService.detect(request.getObjectKey());
+        String slot = detectionResult.slot();
         AssessmentImage assessmentImage = new AssessmentImage();
         assessmentImage.setImageId(IdGenerator.next("img_"));
         assessmentImage.setAssessmentId(assessmentId);
@@ -182,8 +192,8 @@ public class AssessmentService {
         assessmentImage.setObjectKey(request.getObjectKey());
         assessmentImage.setUploadStatus("UPLOADED");
         assessmentImage.setQualityStatus("QUALITY_PENDING");
-        assessmentImage.setDetectSlotStatus(request.getSlot() != null ? "SLOT_CONFIRMED" : "SLOT_LOW_CONFIDENCE");
-        assessmentImage.setSelectedForMeasurement(!"UNKNOWN".equals(slot));
+        assessmentImage.setDetectSlotStatus(detectionResult.requiresUserConfirmation() ? "SLOT_LOW_CONFIDENCE" : "SLOT_CONFIRMED");
+        assessmentImage.setSelectedForMeasurement(!detectionResult.requiresUserConfirmation() && !"UNKNOWN".equals(slot));
         assessmentImage.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         assessmentImageMapper.insert(assessmentImage);
         if ("CREATED".equals(assessment.getState())) {
@@ -235,12 +245,12 @@ public class AssessmentService {
      * @return 检测结果
      */
     public Map<String, Object> detectSlot(String objectKey) {
-        String slot = detectSlotFromObjectKey(objectKey);
+        SlotDetectionService.DetectionResult result = slotDetectionService.detect(objectKey);
         return Map.of(
-                "slot", slot,
-                "confidence", "UNKNOWN".equals(slot) ? 0.4 : 0.92,
-                "alternatives", List.of(),
-                "requires_user_confirmation", "UNKNOWN".equals(slot)
+                "slot", result.slot(),
+                "confidence", result.confidence(),
+                "alternatives", result.alternatives(),
+                "requires_user_confirmation", result.requiresUserConfirmation()
         );
     }
 
@@ -262,11 +272,14 @@ public class AssessmentService {
         if (assessmentImage == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND);
         }
+        ImageQualityService.QualityResult qualityResult = imageQualityService.evaluate(assessmentImage.getObjectKey());
+        assessmentImage.setQualityStatus(qualityResult.passed() ? "QUALITY_ACCEPTED" : "QUALITY_REJECTED");
+        assessmentImageMapper.updateById(assessmentImage);
         return Map.of(
                 "image_id", imageId,
-                "passed", true,
-                "failed_checks", List.of(),
-                "hint", "质量通过"
+                "passed", qualityResult.passed(),
+                "failed_checks", qualityResult.failedChecks(),
+                "hint", qualityResult.hint()
         );
     }
 
@@ -626,8 +639,17 @@ public class AssessmentService {
 
     private void validateMinimalEvidence(Assessment assessment) {
         List<AssessmentImage> images = assessmentImageMapper.selectByAssessmentId(assessment.getAssessmentId());
-        Set<String> availableSlots = images.stream().map(AssessmentImage::getSlot).collect(java.util.stream.Collectors.toSet());
+        Set<String> availableSlots = images.stream()
+                .filter(image -> Boolean.TRUE.equals(image.getSelectedForMeasurement()))
+                .filter(image -> "QUALITY_ACCEPTED".equals(image.getQualityStatus()))
+                .map(AssessmentImage::getSlot)
+                .filter(Objects::nonNull)
+                .filter(slot -> !"UNKNOWN".equals(slot))
+                .collect(java.util.stream.Collectors.toSet());
         if ("full".equals(assessment.getMode()) && !availableSlots.containsAll(MIN_FULL_EVIDENCE)) {
+            if (hasRequiredSlotRejected(images, MIN_FULL_EVIDENCE)) {
+                throw new BusinessException(ErrorCode.QUALITY_REJECTED);
+            }
             throw new BusinessException(ErrorCode.MIN_EVIDENCE_UNMET);
         }
         if ("partial".equals(assessment.getMode()) && availableSlots.isEmpty()) {
@@ -635,14 +657,14 @@ public class AssessmentService {
         }
     }
 
-    private String detectSlotFromObjectKey(String objectKey) {
-        String normalized = objectKey.toUpperCase();
-        for (String slot : REQUIRED_SLOTS) {
-            if (normalized.contains(slot)) {
-                return slot;
-            }
-        }
-        return "UNKNOWN";
+    private boolean hasRequiredSlotRejected(List<AssessmentImage> images, Set<String> requiredSlots) {
+        Set<String> rejectedSlots = images.stream()
+                .filter(image -> Boolean.TRUE.equals(image.getSelectedForMeasurement()))
+                .filter(image -> "QUALITY_REJECTED".equals(image.getQualityStatus()))
+                .map(AssessmentImage::getSlot)
+                .filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        return requiredSlots.stream().anyMatch(rejectedSlots::contains);
     }
 
     private AssessmentStatusVO statusOf(Assessment assessment) {

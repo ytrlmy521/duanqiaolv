@@ -52,6 +52,12 @@ class AssessmentSubmitIT extends AbstractApiIT {
                     Map.class
             ).getBody();
             assertThat(registered).isNotNull();
+            http.exchange(
+                    "/images/" + registered.get("image_id") + "/quality-check",
+                    HttpMethod.POST,
+                    new HttpEntity<>(headers),
+                    Map.class
+            );
         }
 
         Map submitted = http.exchange(
