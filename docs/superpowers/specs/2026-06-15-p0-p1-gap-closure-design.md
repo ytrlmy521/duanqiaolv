@@ -91,7 +91,7 @@
 范围:
 - 前端新增/补齐 `billingApi.products`, `billingApi.createOrder`, `billingApi.walletTransactions`。
 - `PurchasePackage.onBuy(pkgId)` 调 `POST /orders`, 再通过 `requestWechatPayment(pay_params)` 走 mock 支付。
-- 支付成功后刷新 `GET /quota`, 更新 `authStore`, 打开 `PaymentResult`。
+- mock 支付成功后必须触发后端 callback/测试确认入账, 再刷新 `GET /quota`, 更新 `authStore`, 打开 `PaymentResult`。
 - `QuotaExhausted.onUpgrade` 和 `profile` 购买入口共用同一购买流程。
 - `EvidenceLoadFail`, `GuestLimits`, `Disclaimer`, `NewVersionAlert`, `UnassessableReport` 接入真实入口。
 
@@ -261,7 +261,8 @@ profile 规则:
 - `local/test/mock`: object key 含 `occluded` -> `OCCLUDED`, `passed=false`, hint “主体被遮挡, 请露出完整窗体”。
 - `local/test/mock`: object key 含 `nonwindow` -> `SUBJECT_MISSING`, `passed=false`, hint “未识别到系统窗主体”。
 - `local/test/mock`: 其他 fixture -> `passed=true`, `failed_checks=[]`, hint “质量通过”。
-- `prod` / 非 mock profile: 不使用 object key 判定质量通过。若 CV 质量服务可用, 使用 CV 结果; 若不可用, 返回 `passed=false`, `failed_checks=["QUALITY_UNVERIFIED"]`, hint “图片质量暂无法核验, 请稍后重试”, 并阻止 L2 submit 自动进入测量。
+- `prod` / 非 mock profile: 不使用 object key 判定质量通过。若 CV 质量服务可用, 使用 CV 结果; 若不可用, 返回 `passed=false`, `failed_checks=[]`, hint “图片质量暂无法核验, 请稍后重试”, 并阻止 L2 submit 自动进入测量。
+- 不新增 `QualityCheckEnum` 值表达“未核验”。`failed_checks` 只放契约已有枚举; 未核验用 `passed=false + failed_checks=[] + hint` 表达, 后端内部可用 quality status 区分。
 
 这些规则是 MVP 可联调替代, 不是最终 CV 判定。后续可把实现替换为 CV 服务, 但前端和契约不变。核心限制是: fixture 规则不能进入真实评测证据链。
 
@@ -278,7 +279,7 @@ L2:
 - 若所有可用图片都不达标, 或必拍图位质量拒绝导致最小证据集不满足, 返回 `422 QUALITY_REJECTED`。
 - 响应包含 `reshoot_hint`。
 - 不扣配额或释放预占配额。
-- 未确认 slot、`UNKNOWN` slot、`QUALITY_UNVERIFIED` 图片不得计入最小证据集。
+- 未确认 slot、`UNKNOWN` slot、quality 未通过或未核验图片不得计入最小证据集。
 
 ## 6. 前端边缘态触发矩阵
 
@@ -355,7 +356,7 @@ L2:
 - `POST /images:detect-slot`: known slot, unknown slot, confidence, requires confirmation。
 - `POST /images:detect-slot`: prod profile 不得从 object key 自动确认 slot; CV/VLM 不可用时返回 UNKNOWN 待确认。
 - `POST /images/{id}/quality-check`: pass/fail, image quality status update。
-- `POST /images/{id}/quality-check`: prod profile 不得从 object key 自动通过; CV 不可用时返回 QUALITY_UNVERIFIED。
+- `POST /images/{id}/quality-check`: prod profile 不得从 object key 自动通过; CV 不可用时返回 `passed=false`, `failed_checks=[]`, 明确未核验 hint。
 - `POST /assessments/{id}/submit`: L2 quality rejected with reshoot hint, min evidence unmet, quota reservation not confirmed on rejected。
 - `POST /orders`: product order + mock pay params。
 - mock payment success flow calls `/payments/callback/wechat` or test harness equivalent before quota refresh.
