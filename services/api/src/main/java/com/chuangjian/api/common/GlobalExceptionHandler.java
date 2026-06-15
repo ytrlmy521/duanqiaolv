@@ -1,5 +1,7 @@
 package com.chuangjian.api.common;
 
+import com.chuangjian.api.assessment.dto.QualityRejectedResponse;
+import com.chuangjian.api.assessment.exception.QualityRejectedException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -29,6 +31,39 @@ public class GlobalExceptionHandler {
         log.warn("业务异常, code={}, message={}", exception.getErrorCode().name(), exception.getMessage());
         return ResponseEntity.status(exception.getErrorCode().getStatus())
                 .body(ApiResponse.error(exception.getErrorCode(), exception.getMessage()));
+    }
+
+    /**
+     * 处理提交阶段的质量打回异常并返回契约要求的结构化响应。
+     *
+     * <p>执行步骤：
+     * <ol>
+     *   <li>记录被阻断的 assessment 与 blocked slots</li>
+     *   <li>将领域异常明细映射为响应 VO</li>
+     *   <li>返回 422 供前端直接渲染补拍引导</li>
+     * </ol>
+     *
+     * @param exception 质量打回异常
+     * @return 契约定义的 422 响应
+     */
+    @ExceptionHandler(QualityRejectedException.class)
+    public ResponseEntity<QualityRejectedResponse> handleQualityRejected(QualityRejectedException exception) {
+        log.warn("提交质量打回, assessmentId={}, blockedSlots={}", exception.getAssessmentId(), exception.getBlockedSlots());
+        return ResponseEntity.status(ErrorCode.QUALITY_REJECTED.getStatus())
+                .body(QualityRejectedResponse.builder()
+                        .code(ErrorCode.QUALITY_REJECTED.name())
+                        .assessmentId(exception.getAssessmentId())
+                        .blockedSlots(exception.getBlockedSlots())
+                        .details(exception.getDetails().stream()
+                                .map(detail -> QualityRejectedResponse.QualityRejectedDetailVO.builder()
+                                        .imageId(detail.imageId())
+                                        .slot(detail.slot())
+                                        .failedChecks(detail.failedChecks())
+                                        .reshootHint(detail.reshootHint())
+                                        .canRetry(detail.canRetry())
+                                        .build())
+                                .toList())
+                        .build());
     }
 
     /**

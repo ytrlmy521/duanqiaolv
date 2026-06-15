@@ -153,7 +153,7 @@ public class AssessmentEngine {
 
     private Map<String, String> qualityStatuses(Map<String, com.chuangjian.api.engine.client.CvDtos.CvQualityResult> qualityByImageId) {
         Map<String, String> statuses = new LinkedHashMap<>();
-        qualityByImageId.forEach((imageId, result) -> statuses.put(imageId, result.passed() ? "QUALITY_ACCEPTED" : "QUALITY_REJECTED"));
+        qualityByImageId.forEach((imageId, result) -> statuses.put(imageId, result.passed() ? "QUALITY_PASSED" : "QUALITY_REJECTED"));
         return statuses;
     }
 

@@ -42,6 +42,15 @@ class AssessmentSubmitQualityIT extends AbstractApiIT {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(response.getBody().get("code")).isEqualTo("QUALITY_REJECTED");
+        assertThat(response.getBody().get("assessment_id")).isEqualTo(assessmentId);
+        assertThat(response.getBody().get("blocked_slots")).isEqualTo(List.of("OVERALL"));
+        List<Map<String, Object>> details = (List<Map<String, Object>>) response.getBody().get("details");
+        assertThat(details).hasSize(1);
+        assertThat(details.get(0).get("image_id")).isEqualTo(overallImageId);
+        assertThat(details.get(0).get("slot")).isEqualTo("OVERALL");
+        assertThat(details.get(0).get("failed_checks")).isEqualTo(List.of("BLURRY"));
+        assertThat(details.get(0).get("reshoot_hint")).isEqualTo("请保持画面清晰并重新拍摄");
+        assertThat(details.get(0).get("can_retry")).isEqualTo(true);
     }
 
     @Test

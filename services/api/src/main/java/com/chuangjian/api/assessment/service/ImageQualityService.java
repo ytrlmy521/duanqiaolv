@@ -31,22 +31,22 @@ public class ImageQualityService {
      */
     public QualityResult evaluate(String objectKey) {
         if (!isFixtureProfile()) {
-            return new QualityResult(false, List.of(), "图片质量暂无法核验, 请稍后重试");
+            return new QualityResult(false, List.of(), "图片质量暂无法核验, 请稍后重试", "QUALITY_PENDING");
         }
         String normalized = objectKey == null ? "" : objectKey.toUpperCase(Locale.ROOT);
         if (normalized.contains("BLUR")) {
-            return new QualityResult(false, List.of("BLURRY"), "请保持画面清晰并重新拍摄");
+            return new QualityResult(false, List.of("BLURRY"), "请保持画面清晰并重新拍摄", "QUALITY_REJECTED");
         }
         if (normalized.contains("DARK") || normalized.contains("UNDEREXPOSED")) {
-            return new QualityResult(false, List.of("UNDEREXPOSED"), "请提高环境亮度后重新拍摄");
+            return new QualityResult(false, List.of("UNDEREXPOSED"), "请提高环境亮度后重新拍摄", "QUALITY_REJECTED");
         }
         if (normalized.contains("OCCLUDED")) {
-            return new QualityResult(false, List.of("OCCLUDED"), "请移开遮挡物并完整拍摄窗体");
+            return new QualityResult(false, List.of("OCCLUDED"), "请移开遮挡物并完整拍摄窗体", "QUALITY_REJECTED");
         }
         if (normalized.contains("SUBJECT_MISSING") || normalized.contains("NONWINDOW")) {
-            return new QualityResult(false, List.of("SUBJECT_MISSING"), "请确保画面包含待检测窗体主体");
+            return new QualityResult(false, List.of("SUBJECT_MISSING"), "请确保画面包含待检测窗体主体", "QUALITY_REJECTED");
         }
-        return new QualityResult(true, List.of(), "质量通过");
+        return new QualityResult(true, List.of(), "质量通过", "QUALITY_PASSED");
     }
 
     private boolean isFixtureProfile() {
@@ -56,7 +56,8 @@ public class ImageQualityService {
     public record QualityResult(
             boolean passed,
             List<String> failedChecks,
-            String hint
+            String hint,
+            String qualityStatus
     ) {
     }
 }

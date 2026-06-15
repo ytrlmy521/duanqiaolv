@@ -9,6 +9,7 @@ import com.chuangjian.api.assessment.dto.CollectProgressVO;
 import com.chuangjian.api.assessment.dto.CreateAssessmentRequest;
 import com.chuangjian.api.assessment.dto.ImageRegistrationVO;
 import com.chuangjian.api.assessment.dto.MissingSlotsVO;
+import com.chuangjian.api.assessment.exception.QualityRejectedException;
 import com.chuangjian.api.assessment.dto.RegisterImageRequest;
 import com.chuangjian.api.assessment.dto.UploadCredentialVO;
 import com.chuangjian.api.assessment.entity.Assessment;
@@ -273,7 +274,7 @@ public class AssessmentService {
             throw new BusinessException(ErrorCode.NOT_FOUND);
         }
         ImageQualityService.QualityResult qualityResult = imageQualityService.evaluate(assessmentImage.getObjectKey());
-        assessmentImage.setQualityStatus(qualityResult.passed() ? "QUALITY_ACCEPTED" : "QUALITY_REJECTED");
+        assessmentImage.setQualityStatus(qualityResult.qualityStatus());
         assessmentImageMapper.updateById(assessmentImage);
         return Map.of(
                 "image_id", imageId,
@@ -641,30 +642,59 @@ public class AssessmentService {
         List<AssessmentImage> images = assessmentImageMapper.selectByAssessmentId(assessment.getAssessmentId());
         Set<String> availableSlots = images.stream()
                 .filter(image -> Boolean.TRUE.equals(image.getSelectedForMeasurement()))
-                .filter(image -> "QUALITY_ACCEPTED".equals(image.getQualityStatus()))
+                .filter(image -> "QUALITY_PASSED".equals(image.getQualityStatus()))
                 .map(AssessmentImage::getSlot)
                 .filter(Objects::nonNull)
                 .filter(slot -> !"UNKNOWN".equals(slot))
                 .collect(java.util.stream.Collectors.toSet());
         if ("full".equals(assessment.getMode()) && !availableSlots.containsAll(MIN_FULL_EVIDENCE)) {
-            if (hasRequiredSlotRejected(images, MIN_FULL_EVIDENCE)) {
-                throw new BusinessException(ErrorCode.QUALITY_REJECTED);
+            Set<String> missingRequiredSlots = MIN_FULL_EVIDENCE.stream()
+                    .filter(slot -> !availableSlots.contains(slot))
+                    .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+            List<AssessmentImage> rejectedImages = rejectedImagesForSlots(images, missingRequiredSlots);
+            if (!rejectedImages.isEmpty()) {
+                throw buildQualityRejected(assessment.getAssessmentId(), rejectedImages);
             }
             throw new BusinessException(ErrorCode.MIN_EVIDENCE_UNMET);
         }
         if ("partial".equals(assessment.getMode()) && availableSlots.isEmpty()) {
+            List<AssessmentImage> rejectedImages = rejectedImagesForSlots(images, null);
+            if (!rejectedImages.isEmpty()) {
+                throw buildQualityRejected(assessment.getAssessmentId(), rejectedImages);
+            }
             throw new BusinessException(ErrorCode.MIN_EVIDENCE_UNMET);
         }
     }
 
-    private boolean hasRequiredSlotRejected(List<AssessmentImage> images, Set<String> requiredSlots) {
-        Set<String> rejectedSlots = images.stream()
+    private List<AssessmentImage> rejectedImagesForSlots(List<AssessmentImage> images, Set<String> requiredSlots) {
+        return images.stream()
                 .filter(image -> Boolean.TRUE.equals(image.getSelectedForMeasurement()))
                 .filter(image -> "QUALITY_REJECTED".equals(image.getQualityStatus()))
-                .map(AssessmentImage::getSlot)
-                .filter(Objects::nonNull)
-                .collect(java.util.stream.Collectors.toSet());
-        return requiredSlots.stream().anyMatch(rejectedSlots::contains);
+                .filter(image -> image.getSlot() != null && !"UNKNOWN".equals(image.getSlot()))
+                .filter(image -> requiredSlots == null || requiredSlots.contains(image.getSlot()))
+                .toList();
+    }
+
+    private QualityRejectedException buildQualityRejected(String assessmentId, List<AssessmentImage> rejectedImages) {
+        List<QualityRejectedException.QualityRejectedDetail> details = rejectedImages.stream()
+                .map(this::toQualityRejectedDetail)
+                .toList();
+        List<String> blockedSlots = details.stream()
+                .map(QualityRejectedException.QualityRejectedDetail::slot)
+                .distinct()
+                .toList();
+        return new QualityRejectedException(assessmentId, blockedSlots, details);
+    }
+
+    private QualityRejectedException.QualityRejectedDetail toQualityRejectedDetail(AssessmentImage image) {
+        ImageQualityService.QualityResult qualityResult = imageQualityService.evaluate(image.getObjectKey());
+        return new QualityRejectedException.QualityRejectedDetail(
+                image.getImageId(),
+                image.getSlot(),
+                qualityResult.failedChecks(),
+                qualityResult.hint(),
+                true
+        );
     }
 
     private AssessmentStatusVO statusOf(Assessment assessment) {
