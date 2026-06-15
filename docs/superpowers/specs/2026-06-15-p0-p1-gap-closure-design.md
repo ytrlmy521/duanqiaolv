@@ -27,7 +27,7 @@
 成功标准:
 - 用户能从首页进入全面检测和随手上传, 均经过真实创建评测、上传登记、提交、测量、报告链路。
 - 关键 PRD 状态有前端承载: 账号/配额、质检打回、证据不足补拍、评测失败、服务不可用、报告分享、删除隐私反馈、补全新版本提示。
-- 后端不再用“永远通过”或“只靠 object_key 随意返回”的逻辑作为唯一质检/识别行为。
+- 后端不再用“永远通过”或“只靠 object_key 随意返回”的逻辑作为真实链路的质检/识别行为。object key fixture 规则只允许在 `local/test/mock` profile 中启用。
 - 前后端测试能证明契约字段和业务状态按预期传递。
 
 ## 2. 当前状态摘要
@@ -80,8 +80,8 @@
 - submit 时若 L2 拒绝, 返回 `QUALITY_REJECTED` 且包含 `reshoot_hint`。
 
 原则:
-- MVP 不假装已经有真正视觉识别。规则可以是可控、可解释的 mock-real hybrid, 但结果必须稳定可测。
-- object key 显式 slot 线索仍可用于开发 mock, 但必须有 `UNKNOWN + requires_user_confirmation=true` 的真实低置信路径。
+- MVP 不假装已经有真正视觉识别。规则可以是可控、可解释的 local/test/mock fixture, 但真实 profile 不允许把文件名当作视觉证据。
+- object key 显式 slot/quality 线索只在 `local/test/mock` profile 生效, 用于可控测试数据。真实 profile 下若 CV/VLM 不可用, slot 必须返回低置信待确认, quality 必须返回待确认或走 CV, 不得自动进入测量。
 - L1 即时质检 `passed=false` 不阻塞上传; L2 submit 质检失败才阻断进入测量。
 
 ### 3.3 计划 C: 支付与边缘态闭环
@@ -132,7 +132,15 @@ home.startUpload
   -> navigate upload
 upload.chooseImages
   -> POST /assessments { mode: "partial" } if no assessment yet
-  -> for each file: imagePipeline.uploadOne({ assessmentId, localPath })
+  -> for each file:
+       uploadCredential -> uploadToOss -> detectSlot(objectKey)
+       if requires_user_confirmation or slot == UNKNOWN:
+         open LowConfAngle / slot picker
+         user confirms slot -> registerImage
+         user removes image -> do not register, do not write store
+       else:
+         registerImage
+       qualityCheck(imageId)
   -> render detected slots and unlocked dimensions
 upload.submit
   -> POST /assessments/{id}/submit
@@ -142,7 +150,8 @@ upload.submit
 
 关键要求:
 - `upload` 页不再直接 `create(partial) -> report`。
-- 未知图位必须进入 `LowConfAngle` 或等价手动确认流程。
+- 未知图位必须进入 `LowConfAngle` 或等价手动确认流程, 且确认前不得写入 `filledSlots`, 不得参与 submit 最小证据集。
+- `imagePipeline.uploadOne` 需要支持“先 detect、后 register”的低置信分支。若调用方选择“待确认登记”模式, register 结果也不得写入 `filledSlots` 或 `selected_for_measurement=true`, 直到用户确认 slot。
 - L1 `passed=false` 只展示非阻塞 hint, 不删除图片, 不阻止提交按钮出现。
 - submit 后由后端决定 full/partial/blocked 状态。
 
@@ -196,6 +205,7 @@ QuotaExhausted.onUpgrade or profile.buy
   -> open PurchasePackage(products)
   -> POST /orders { product_id, channel: "wechat" }
   -> requestWechatPayment(order.pay_params)
+  -> local/test/mock: POST /payments/callback/wechat with mock success payload
   -> GET /quota
   -> authStore.setQuota
   -> open PaymentResult
@@ -204,6 +214,8 @@ QuotaExhausted.onUpgrade or profile.buy
 mock 支付约定:
 - 前端仍调用 `Taro.requestPayment` adapter。
 - 测试环境可 mock `requestWechatPayment` resolve。
+- 支付成功后余额变化必须由后端入账触发。现有后端入账入口是 `POST /payments/callback/{channel}`, 因此 local/test/mock 成功流必须显式调用 mock callback 或由测试 harness 触发 callback; 不能只在前端 resolve 后直接 `GET /quota`。
+- 生产 profile 不允许前端伪造支付成功入账。真实支付必须等待真实渠道回调或后端可信确认。
 - 若后端 `MockPaymentClient` 的支付参数不满足微信真机格式, 前端测试只验证 adapter 被调用和配额刷新, 真机支付接二期真实 WxPay。
 
 ## 5. 后端规则化设计
@@ -212,7 +224,7 @@ mock 支付约定:
 
 职责:
 - 根据 object key、可选注册 slot、简单命名规则输出稳定识别结果。
-- 为开发 mock 保留 `object_key` 显式 slot 识别。
+- 为 `local/test/mock` profile 保留 `object_key` 显式 slot 识别。
 - 对无法识别的文件返回低置信, 交给前端手动确认。
 
 输出:
@@ -225,10 +237,11 @@ mock 支付约定:
 }
 ```
 
-规则:
-- object key 含合法 slot 代码 -> 返回对应 slot, `confidence=0.92`, `requires_user_confirmation=false`。
-- object key 含 `unknown` / 无 slot 线索 -> 返回 `UNKNOWN`, `confidence=0.4`, `requires_user_confirmation=true`。
-- 若请求来自 `registerImage` 且 body 已传 slot, 跳过检测并标 `SLOT_CONFIRMED`。
+profile 规则:
+- `local/test/mock`: object key 含合法 slot 代码 -> 返回对应 slot, `confidence=0.92`, `requires_user_confirmation=false`。object key 含 `unknown` / 无 slot 线索 -> 返回 `UNKNOWN`, `confidence=0.4`, `requires_user_confirmation=true`。
+- `local/test/mock`: 这些规则只能用于构造可重复 fixture, 不能作为“图中确有该图位”的真实证据。
+- `prod` / 非 mock profile: 不使用 object key 推断真实图位。若 CV/VLM slot classifier 可用, 使用其结果; 若不可用, 返回 `UNKNOWN`, `confidence=0.0`, `requires_user_confirmation=true`。用户确认前不得自动参与测量。
+- 若请求来自 `registerImage` 且 body 已传 slot, 标 `SLOT_CONFIRMED`, 但真实 profile 仍需后续质量/真实性链路兜底, 不能把用户手动 slot 当成可评分证据本身。
 
 ### 5.2 ImageQualityService
 
@@ -243,13 +256,14 @@ mock 支付约定:
 - 可选 content type / size 元数据。
 
 规则:
-- object key 含 `blur` / `blurry` -> `BLURRY`, `passed=false`, hint “照片偏糊, 建议重拍”。
-- object key 含 `dark` / `underexposed` -> `UNDEREXPOSED`, `passed=false`, hint “光线偏暗, 建议补光后重拍”。
-- object key 含 `occluded` -> `OCCLUDED`, `passed=false`, hint “主体被遮挡, 请露出完整窗体”。
-- object key 含 `nonwindow` -> `SUBJECT_MISSING`, `passed=false`, hint “未识别到系统窗主体”。
-- 其他 -> `passed=true`, `failed_checks=[]`, hint “质量通过”。
+- `local/test/mock`: object key 含 `blur` / `blurry` -> `BLURRY`, `passed=false`, hint “照片偏糊, 建议重拍”。
+- `local/test/mock`: object key 含 `dark` / `underexposed` -> `UNDEREXPOSED`, `passed=false`, hint “光线偏暗, 建议补光后重拍”。
+- `local/test/mock`: object key 含 `occluded` -> `OCCLUDED`, `passed=false`, hint “主体被遮挡, 请露出完整窗体”。
+- `local/test/mock`: object key 含 `nonwindow` -> `SUBJECT_MISSING`, `passed=false`, hint “未识别到系统窗主体”。
+- `local/test/mock`: 其他 fixture -> `passed=true`, `failed_checks=[]`, hint “质量通过”。
+- `prod` / 非 mock profile: 不使用 object key 判定质量通过。若 CV 质量服务可用, 使用 CV 结果; 若不可用, 返回 `passed=false`, `failed_checks=["QUALITY_UNVERIFIED"]`, hint “图片质量暂无法核验, 请稍后重试”, 并阻止 L2 submit 自动进入测量。
 
-这些规则是 MVP 可联调替代, 不是最终 CV 判定。后续可把实现替换为 CV 服务, 但前端和契约不变。
+这些规则是 MVP 可联调替代, 不是最终 CV 判定。后续可把实现替换为 CV 服务, 但前端和契约不变。核心限制是: fixture 规则不能进入真实评测证据链。
 
 ### 5.3 L1 与 L2 分层
 
@@ -264,6 +278,7 @@ L2:
 - 若所有可用图片都不达标, 或必拍图位质量拒绝导致最小证据集不满足, 返回 `422 QUALITY_REJECTED`。
 - 响应包含 `reshoot_hint`。
 - 不扣配额或释放预占配额。
+- 未确认 slot、`UNKNOWN` slot、`QUALITY_UNVERIFIED` 图片不得计入最小证据集。
 
 ## 6. 前端边缘态触发矩阵
 
@@ -313,11 +328,14 @@ L2:
 - `GET /products`
 - `POST /orders`
 
-若实现时发现以下字段契约缺失, 必须先改 `contracts/openapi.yaml` 再改前后端:
-- `QUALITY_REJECTED` 的 `reshoot_hint` 结构。
-- quality check 的 `failed_checks[]` 与 `hint`。
-- resubmit 的 `newly_unlocked_dimensions[]`。
-- order 的 `pay_params` 字段结构。
+本轮不是默认新增字段, 而是先核对 schema 与前后端类型是否一致。重点核对:
+- `QUALITY_REJECTED` 的 `reshoot_hint` 响应结构是否与前端 `QualityReject` / `ReshootList` 所需字段一致。
+- quality check 的 `passed`, `failed_checks[]`, `hint` 是否与 `ImageQualityService` 返回类型一致。
+- resubmit 的 `newly_unlocked_dimensions[]` 是否与 `NewVersionAlert` 所需字段一致。
+- order 的 `pay_params` 是否能被 `requestWechatPayment` adapter 或 mock 支付测试消费。
+- `ImageRegistrationVO.slot` nullable 时, 前端不得把 null/UNKNOWN 写入 `filledSlots`。
+
+若核对发现 schema 缺字段或字段语义不一致, 必须先改 `contracts/openapi.yaml`, 再改前后端。
 
 ## 8. 测试策略
 
@@ -335,9 +353,12 @@ L2:
 
 覆盖:
 - `POST /images:detect-slot`: known slot, unknown slot, confidence, requires confirmation。
+- `POST /images:detect-slot`: prod profile 不得从 object key 自动确认 slot; CV/VLM 不可用时返回 UNKNOWN 待确认。
 - `POST /images/{id}/quality-check`: pass/fail, image quality status update。
+- `POST /images/{id}/quality-check`: prod profile 不得从 object key 自动通过; CV 不可用时返回 QUALITY_UNVERIFIED。
 - `POST /assessments/{id}/submit`: L2 quality rejected with reshoot hint, min evidence unmet, quota reservation not confirmed on rejected。
 - `POST /orders`: product order + mock pay params。
+- mock payment success flow calls `/payments/callback/wechat` or test harness equivalent before quota refresh.
 - payment callback idempotency remains covered by existing billing tests。
 
 ### 8.3 构建验证
@@ -389,8 +410,10 @@ npm test
 
 - 当前工作区可能包含本地生成物: `.swc`, `project.private.config.json`, `.design-canvas.state.json`, `.thumbnail`。这些不纳入计划提交。
 - 微信真机支付不可用时, 前端测试只验证 adapter 调用和 mock 成功流。
+- mock 成功流必须包含后端入账动作。没有 callback 或测试 profile confirm endpoint 时, 不允许把 `requestWechatPayment` resolve 当作支付完成验收。
 - `MultiWindowWarn` 的真实判断依赖后端 reason code 或图像一致性判断。本轮可先以可测试规则触发, 不宣称具备真实反作弊能力。
 - L1 质检规则化不是最终 CV 质量判断, 但必须保证契约和 UI 行为正确。
+- object key fixture 规则必须被 profile 隔离。真实 profile 下不能用文件名决定图位、质量通过或是否可进入测量。
 - 首页最近检测如果 `/me` 未返回 `recent_assessments`, 前端可 fallback 到 `GET /assessments`。
 
 ## 11. 自查结果
@@ -398,5 +421,8 @@ npm test
 - 范围覆盖用户要求的 P0/P1 缺口, 并明确排除手机号验证码 UI。
 - 三个实现计划相互独立, 每个都可单独测试和提交。
 - 没有要求一次性接入真实微信支付、真实视觉识别或真实反作弊。
+- 已明确 mock 支付必须通过后端 callback/测试确认入账, 不能只靠前端 resolve 刷新配额。
+- 已明确 object key 规则只允许 local/test/mock profile, 真实 profile 不得自动确认图位或质量通过。
+- 已明确 UNKNOWN/低置信图位确认前不写入 `filledSlots`, 不参与最小证据集。
 - 没有和既有 MVP 决策冲突: `MultiPickBest` 仍延后, 同槽位覆盖最新图。
-- 契约优先原则保留: 若实现发现字段缺失, 先改 `contracts/openapi.yaml`。
+- 契约优先原则保留: 先核对既有 schema 与前后端类型一致性; 若实现发现字段缺失或语义不一致, 先改 `contracts/openapi.yaml`。
