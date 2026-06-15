@@ -20,6 +20,10 @@ describe("imagePipeline", () => {
 
     const result = await uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg", slot: "CORNER" });
 
+    expect(result.status).toBe("registered");
+    if (result.status !== "registered") {
+      throw new Error("expected registered result");
+    }
     expect(assessmentApi.uploadCredential).toHaveBeenCalledWith("as_1", "image/jpeg");
     expect(uploadApi.detectSlot).not.toHaveBeenCalled();
     expect(imageApi.qualityCheck).toHaveBeenCalledWith("img_1");
@@ -50,7 +54,55 @@ describe("imagePipeline", () => {
 
     const result = await uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg" });
 
+    expect(result.status).toBe("registered");
+    if (result.status !== "registered") {
+      throw new Error("expected registered result");
+    }
     expect(uploadApi.detectSlot).toHaveBeenCalledWith("c.jpg");
     expect(result.slot).toBe("HARDWARE");
+  });
+
+  it("returns pending result for UNKNOWN slot and does not register or write store", async () => {
+    (assessmentApi.uploadCredential as jest.Mock).mockResolvedValue({ object_key: "d.jpg", host: "https://oss", oss_access_key_id: "AK", policy: "P", signature: "S", expires_at: "2026-06-15T12:00:00.000Z", max_size_bytes: 10485760, allowed_content_types: ["image/jpeg"] });
+    (uploadToOss as jest.Mock).mockResolvedValue("d.jpg");
+    (uploadApi.detectSlot as jest.Mock).mockResolvedValue({
+      slot: "UNKNOWN",
+      confidence: 0.41,
+      requires_user_confirmation: true
+    });
+
+    const result = await uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg" });
+
+    expect(result).toMatchObject({
+      status: "pending",
+      objectKey: "d.jpg",
+      detection: {
+        slot: "UNKNOWN",
+        requires_user_confirmation: true
+      }
+    });
+    expect(assessmentApi.registerImage).not.toHaveBeenCalled();
+    expect(imageApi.qualityCheck).not.toHaveBeenCalled();
+    expect(useAssessmentStore.getState().filledSlots).toEqual([]);
+  });
+
+  it("registers after manual slot confirmation and writes store", async () => {
+    (assessmentApi.uploadCredential as jest.Mock).mockResolvedValue({ object_key: "e.jpg", host: "https://oss", oss_access_key_id: "AK", policy: "P", signature: "S", expires_at: "2026-06-15T12:00:00.000Z", max_size_bytes: 10485760, allowed_content_types: ["image/jpeg"] });
+    (uploadToOss as jest.Mock).mockResolvedValue("e.jpg");
+    (assessmentApi.registerImage as jest.Mock).mockResolvedValue({ image_id: "img_5", slot: "SEAL" });
+    (imageApi.qualityCheck as jest.Mock).mockResolvedValue({ image_id: "img_5", passed: true, failed_checks: [] });
+
+    const result = await uploadOne({ assessmentId: "as_1", localPath: "tmp.jpg", slot: "SEAL" });
+
+    expect(result.status).toBe("registered");
+    expect(result).toMatchObject({
+      status: "registered",
+      slot: "SEAL",
+      imageId: "img_5"
+    });
+    expect(useAssessmentStore.getState().imagesBySlot.SEAL).toMatchObject({
+      objectKey: "e.jpg",
+      imageId: "img_5"
+    });
   });
 });

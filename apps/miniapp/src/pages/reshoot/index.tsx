@@ -3,6 +3,7 @@ import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { completionApi } from "@/api/services";
 import { useAssessmentStore, Slot } from "@/store/assessmentStore";
+import { useOverlayStore } from "@/store/overlayStore";
 import { goBack } from "@/utils/navigation";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
@@ -67,7 +68,16 @@ export default function Reshoot() {
       Taro.navigateTo({ url: `/pages/capture/index?slot=${remaining[0]}` });
     } else {
       try {
-        await completionApi.resubmit(id);
+        const result = await completionApi.resubmit(id);
+        if ((result.newly_unlocked_dimensions ?? []).length > 0) {
+          useOverlayStore.getState().open("NewVersionAlert", {
+            onView: () => {
+              useOverlayStore.getState().close();
+              Taro.redirectTo({ url: `/pages/measuring/index?id=${id}` });
+            }
+          });
+          return;
+        }
         Taro.redirectTo({ url: `/pages/measuring/index?id=${id}` });
       } catch {
         // http 拦截器已处理通用错误提示

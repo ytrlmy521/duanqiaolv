@@ -40,6 +40,20 @@ export default function Measuring() {
   }, [assessmentId, polling.resultReady]);
 
   useEffect(() => {
+    if (polling.state === "QUEUED" && useOverlayStore.getState().top()?.kind !== "Queued") {
+      useOverlayStore.getState().open("Queued", {
+        onLeave: () => {
+          useOverlayStore.getState().close();
+          goBack();
+        },
+        onStay: () => {
+          useOverlayStore.getState().close();
+        }
+      });
+    }
+  }, [polling.state]);
+
+  useEffect(() => {
     if (polling.state === "FAILED") {
       useOverlayStore.getState().open("AnalysisFail", {
         onRetry: () => {

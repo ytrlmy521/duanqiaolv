@@ -76,7 +76,16 @@ describe("billingFlow", () => {
       amount_fen: 1790,
       status: "created",
       credits: 10,
-      pay_params: { timeStamp: "1", nonceStr: "n", package: "p", signType: "RSA", paySign: "s" }
+      pay_params: {
+        params: {
+          timeStamp: "1",
+          nonceStr: "n",
+          package: "p",
+          signType: "RSA",
+          paySign: "s",
+          out_trade_no: "wx_trade_1"
+        }
+      }
     });
     (quotaApi.get as jest.Mock).mockResolvedValue({
       free_remaining: 1,
@@ -94,12 +103,11 @@ describe("billingFlow", () => {
 
     expect(billingApi.createOrder).toHaveBeenCalledWith("pkg_10", "wechat");
     expect(requestWechatPayment).toHaveBeenCalledWith(
-      expect.objectContaining({ package: "p", paySign: "s" })
+      expect.objectContaining({ package: "p", paySign: "s", out_trade_no: "wx_trade_1" })
     );
     expect(billingApi.mockPaymentCallback).toHaveBeenCalledWith("wechat", {
-      order_id: "order_1",
-      status: "SUCCESS",
-      paid_at: expect.any(String)
+      out_trade_no: "wx_trade_1",
+      success: true
     });
     expect(quotaApi.get).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().paidBalance).toBe(10);
@@ -122,7 +130,7 @@ describe("billingFlow", () => {
       amount_fen: 1790,
       status: "created",
       credits: 10,
-      pay_params: {}
+      pay_params: { params: { out_trade_no: "wx_trade_2" } }
     });
     (quotaApi.get as jest.Mock).mockResolvedValue({
       free_remaining: 1,

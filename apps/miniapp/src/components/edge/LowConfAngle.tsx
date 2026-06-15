@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { View, Text } from "@tarojs/components";
 import { Sheet } from "./Sheet";
 import { Btn, LinkBtn } from "./ui";
@@ -19,7 +20,16 @@ const ANGLES = [
  * 识别低置信 · 手动指认图位（设计稿 Screen_LowConfAngle）。
  * 最高匹配项高亮并标置信百分比，用户手动确认或移除。
  */
-export function LowConfAngle({ onConfirm, onRemove }: { onConfirm?: () => void; onRemove?: () => void }) {
+export function LowConfAngle({
+  onConfirm,
+  onRemove
+}: {
+  onConfirm?: (slot: string) => void;
+  onRemove?: () => void;
+}) {
+  const [selected, setSelected] = useState("CORNER");
+  const picked = ANGLES.find((angle) => angle.code === selected) ?? ANGLES[1];
+
   return (
     <Sheet scrimAlpha={0.52}>
       <View className="lowconf__pad">
@@ -33,16 +43,20 @@ export function LowConfAngle({ onConfirm, onRemove }: { onConfirm?: () => void; 
               <Text className="mono lowconf__chip-text">识别置信度不足</Text>
             </View>
             <Text className="lowconf__title">请确认这张图的角度</Text>
-            <Text className="lowconf__desc">最高匹配「拼角特写」置信 54%，请手动确认</Text>
+            <Text className="lowconf__desc">{`最高匹配「${picked.label}」置信 54%，请手动确认`}</Text>
           </View>
         </View>
 
         <View className="lowconf__grid">
           {ANGLES.map((a) => (
-            <View className={a.top ? "lowconf__cell lowconf__cell--top" : "lowconf__cell"} key={a.code}>
+            <View
+              className={a.code === selected ? "lowconf__cell lowconf__cell--top" : "lowconf__cell"}
+              key={a.code}
+              onClick={() => setSelected(a.code)}
+            >
               <Text className="lowconf__cell-label">{a.label}</Text>
               <Text className="mono lowconf__cell-code">{a.code}</Text>
-              {a.top ? (
+              {a.code === selected ? (
                 <View className="lowconf__cell-badge">
                   <Text className="mono lowconf__cell-badge-text">54%</Text>
                 </View>
@@ -52,7 +66,7 @@ export function LowConfAngle({ onConfirm, onRemove }: { onConfirm?: () => void; 
         </View>
 
         <View className="lowconf__primary">
-          <Btn variant="ink" onClick={onConfirm}>确认为「拼角特写」</Btn>
+          <Btn variant="ink" onClick={() => onConfirm?.(selected)}>{`确认为「${picked.label}」`}</Btn>
         </View>
         <LinkBtn onClick={onRemove}>与所有角度均不符，移除此张</LinkBtn>
       </View>

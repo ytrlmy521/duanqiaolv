@@ -1,12 +1,19 @@
 import type {
   AnonymousSession,
+  AssessmentListResponse,
   AssessmentCreateResponse,
+  AssessmentResubmitResponse,
+  AssessmentSubmitResponse,
   AssessmentStatusResponse,
   BillingOrder,
   BillingProduct,
+  DetectSlotResponse,
+  ImageRegistrationResponse,
   MeResponse,
+  MissingSlotsResponse,
   MockPaymentCallbackPayload,
   PaymentChannel,
+  QualityCheckResponse,
   QuotaResponse,
   UploadCredential,
   WalletTransaction
@@ -43,8 +50,10 @@ export const assessmentApi = {
       `/upload-credential?assessment_id=${encodeURIComponent(assessmentId)}&content_type=${encodeURIComponent(contentType)}`
     ),
   registerImage: (assessmentId: string, objectKey: string, slot: string) =>
-    http.post(`/assessments/${assessmentId}/images`, { object_key: objectKey, slot }),
-  submit: (id: string) => http.post(`/assessments/${id}/submit`),
+    http.post<ImageRegistrationResponse>(`/assessments/${assessmentId}/images`, { object_key: objectKey, slot }),
+  deleteImage: (assessmentId: string, imageId: string) =>
+    http.del<void>(`/assessments/${assessmentId}/images/${imageId}`),
+  submit: (id: string) => http.post<AssessmentSubmitResponse>(`/assessments/${id}/submit`),
   status: (id: string) => http.get<AssessmentStatusResponse>(`/assessments/${id}/status`)
 };
 
@@ -56,23 +65,23 @@ export const reportApi = {
 
 export const historyApi = {
   list: (tier?: string) =>
-    http.get(`/assessments${tier ? `?tier=${encodeURIComponent(tier)}` : ""}`),
+    http.get<AssessmentListResponse>(`/assessments${tier ? `?tier=${encodeURIComponent(tier)}` : ""}`),
   stats: () => http.get("/assessments:stats"),
   rename: (id: string, label: string) => http.patch(`/assessments/${id}`, { label }),
   remove: (id: string) => http.del(`/assessments/${id}`)
 };
 
 export const completionApi = {
-  missingSlots: (id: string) => http.get(`/assessments/${id}/missing-slots`),
-  resubmit: (id: string) => http.post(`/assessments/${id}/resubmit`)
+  missingSlots: (id: string) => http.get<MissingSlotsResponse>(`/assessments/${id}/missing-slots`),
+  resubmit: (id: string) => http.post<AssessmentResubmitResponse>(`/assessments/${id}/resubmit`)
 };
 
 export const uploadApi = {
-  detectSlot: (objectKey: string) => http.post("/images:detect-slot", { object_key: objectKey })
+  detectSlot: (objectKey: string) => http.post<DetectSlotResponse>("/images:detect-slot", { object_key: objectKey })
 };
 
 export const imageApi = {
-  qualityCheck: (imageId: string) => http.post(`/images/${imageId}/quality-check`)
+  qualityCheck: (imageId: string) => http.post<QualityCheckResponse>(`/images/${imageId}/quality-check`)
 };
 
 export const billingApi = {

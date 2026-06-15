@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
-import { assessmentApi, uploadApi } from "@/api/services";
+import { assessmentApi } from "@/api/services";
+import { camera } from "@/adapters/camera";
 import { StatusBar } from "@/components/StatusBar";
 import { NavBar } from "@/components/NavBar";
 import { MetaLabel } from "@/components/MetaLabel";
@@ -9,6 +10,13 @@ import { WinGlyph } from "@/components/WinGlyph";
 import { Svg } from "@/components/Svg";
 import { infoCircle, uploadArrow, check, closeX, chevronRight } from "@/components/icons";
 import { C } from "@/styles/palette";
+import {
+  uploadOne,
+  type UploadOnePendingResult,
+  type UploadOneRegisteredResult
+} from "@/services/imagePipeline";
+import { useAssessmentStore } from "@/store/assessmentStore";
+import { useOverlayStore } from "@/store/overlayStore";
 import "./index.scss";
 
 const SLOT_LABELS: Record<string, string> = {
@@ -31,54 +39,108 @@ const SLOT_DIMENSIONS: Record<string, string[]> = {
 
 const ALL_DIMENSIONS = ["型材壁厚", "隔热条材质", "拼角工艺", "喷涂润泽", "五金品质", "密封胶条", "排水设计", "整体比例", "型材诚意"];
 
-/**
- * 随手上传 / 局部评测入口（设计稿 Screen2b）。
- *
- * 还原要点：说明 banner（仅评测看得到的）、虚线拖放区、已上传项（缩略图 +
- * 自动识别角度徽标 + 解锁维度绿芯片 / 低置信「无法识别」脉冲态）、本次可评测 vs
- * 待解锁锁定面板、墨色主 CTA。detectSlot 识别与 create("partial") 提交逻辑不变。
- *
- * @param initialFiles 预置待识别图片路径（测试与相册批量入口使用）。
- */
+interface UploadedItem {
+  path: string;
+  slot?: string;
+  imageId?: string;
+  objectKey: string;
+  requires_user_confirmation?: boolean;
+  confidence?: number;
+}
+
 export default function Upload({ initialFiles = [] }: { initialFiles?: string[] }) {
-  const [items, setItems] = useState<Array<{ path: string; slot: string; requires_user_confirmation?: boolean; confidence?: number }>>([]);
+  const assessmentId = useAssessmentStore((state) => state.assessmentId);
+  const setAssessment = useAssessmentStore((state) => state.setAssessment);
+  const [items, setItems] = useState<UploadedItem[]>([]);
 
-  useEffect(() => {
-    let cancelled = false;
-    const detect = async () => {
-      const next = await Promise.all(
-        initialFiles.map(async (filePath) => {
-          const result = (await uploadApi.detectSlot(filePath)) as {
-            slot: string;
-            confidence: number;
-            requires_user_confirmation?: boolean;
-          };
-          return {
-            path: filePath,
-            slot: result.slot,
-            confidence: result.confidence,
-            requires_user_confirmation: result.requires_user_confirmation
-          };
-        })
-      );
-      if (!cancelled) {
-        setItems(next);
-      }
-    };
-    if (initialFiles.length > 0) {
-      void detect();
+  const ensureAssessment = async (): Promise<string> => {
+    if (assessmentId) {
+      return assessmentId;
     }
-    return () => {
-      cancelled = true;
-    };
-  }, [initialFiles]);
-
-  const onStart = async () => {
-    const created = await assessmentApi.create("partial");
-    Taro.navigateTo({ url: `/pages/report/index?id=${created.assessment_id}` });
+    const created = await assessmentApi.create("partial", undefined);
+    setAssessment(created.assessment_id);
+    return created.assessment_id;
   };
 
-  const unlocked = Array.from(new Set(items.flatMap((item) => SLOT_DIMENSIONS[item.slot] ?? [])));
+  const appendRegistered = (result: UploadOneRegisteredResult) => {
+    setItems((prev) => [
+      ...prev,
+      {
+        path: result.localPath,
+        slot: result.slot,
+        imageId: result.imageId,
+        objectKey: result.objectKey
+      }
+    ]);
+  };
+
+  const openManualConfirm = async (
+    currentAssessmentId: string,
+    pending: UploadOnePendingResult,
+    localPath: string
+  ) => {
+    useOverlayStore.getState().open("LowConfAngle", {
+      onConfirm: async (slot: string) => {
+        useOverlayStore.getState().close();
+        const confirmed = await uploadOne({
+          assessmentId: currentAssessmentId,
+          localPath: pending.localPath || localPath,
+          objectKey: pending.objectKey,
+          slot: (slot || "CORNER") as Parameters<typeof uploadOne>[0]["slot"]
+        });
+        if (confirmed.status === "registered") {
+          appendRegistered(confirmed);
+        }
+      },
+      onRemove: () => {
+        useOverlayStore.getState().close();
+      }
+    });
+  };
+
+  const processFiles = async (paths: string[]) => {
+    if (paths.length === 0) {
+      return;
+    }
+    const currentAssessmentId = await ensureAssessment();
+    for (const localPath of paths) {
+      const result = await uploadOne({ assessmentId: currentAssessmentId, localPath });
+      if (result.status === "pending") {
+        setItems((prev) => [
+          ...prev,
+          {
+            path: result.localPath || localPath,
+            objectKey: result.objectKey,
+            slot: result.detection.slot,
+            confidence: result.detection.confidence,
+            requires_user_confirmation: result.detection.requires_user_confirmation
+          }
+        ]);
+        await openManualConfirm(currentAssessmentId, result, localPath);
+      } else {
+        appendRegistered(result);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (initialFiles.length > 0) {
+      void processFiles(initialFiles);
+    }
+  }, [initialFiles]);
+
+  const onPickFiles = async () => {
+    const paths = await camera.chooseFromAlbum();
+    await processFiles(paths);
+  };
+
+  const onStart = async () => {
+    const currentAssessmentId = await ensureAssessment();
+    await assessmentApi.submit(currentAssessmentId);
+    Taro.navigateTo({ url: `/pages/measuring/index?id=${currentAssessmentId}` });
+  };
+
+  const unlocked = Array.from(new Set(items.flatMap((item) => SLOT_DIMENSIONS[item.slot ?? ""] ?? [])));
   const locked = ALL_DIMENSIONS.filter((dimension) => !unlocked.includes(dimension));
 
   return (
@@ -101,7 +163,7 @@ export default function Upload({ initialFiles = [] }: { initialFiles?: string[] 
         </View>
       </View>
 
-      <View className="upload-page__dropzone">
+      <View className="upload-page__dropzone" onClick={() => void onPickFiles()}>
         <View className="upload-page__dropzone-icon">
           <Svg src={uploadArrow(C.text2)} width={20} height={20} />
         </View>
@@ -118,13 +180,13 @@ export default function Upload({ initialFiles = [] }: { initialFiles?: string[] 
         </View>
 
         {items.map((item, index) => {
-          const ok = !item.requires_user_confirmation;
+          const ok = !item.requires_user_confirmation && Boolean(item.slot) && item.slot !== "UNKNOWN";
           const detected = ok
-            ? `${item.slot} · ${SLOT_LABELS[item.slot] ?? "已识别"}`
+            ? `${item.slot} · ${SLOT_LABELS[item.slot ?? ""] ?? "已识别"}`
             : "无法识别";
-          const dims = ok ? SLOT_DIMENSIONS[item.slot] ?? [] : [];
+          const dims = ok ? SLOT_DIMENSIONS[item.slot ?? ""] ?? [] : [];
           return (
-            <View className="upload-page__item" key={item.path}>
+            <View className="upload-page__item" key={`${item.path}-${index}`}>
               <View className="upload-page__thumb">
                 <WinGlyph />
                 <Text className="mono upload-page__thumb-idx">{index + 1}</Text>

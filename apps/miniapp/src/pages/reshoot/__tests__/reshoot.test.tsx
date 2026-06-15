@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import Reshoot from "@/pages/reshoot";
 import { completionApi } from "@/api/services";
 import { useAssessmentStore } from "@/store/assessmentStore";
+import { useOverlayStore } from "@/store/overlayStore";
 import Taro from "@tarojs/taro";
 
 jest.mock("@tarojs/taro");
@@ -15,6 +16,7 @@ jest.mock("@/api/services", () => ({
 beforeEach(() => {
   // Reset assessment store to no filled slots
   useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: [], imagesBySlot: {} });
+  useOverlayStore.setState({ stack: [] });
   (Taro.navigateTo as jest.Mock).mockClear();
   (Taro.redirectTo as jest.Mock).mockClear();
   (completionApi.resubmit as jest.Mock).mockResolvedValue({});
@@ -87,4 +89,30 @@ it("skip link calls Taro.navigateBack", async () => {
 
   fireEvent.click(screen.getByText("暂不补拍，查看当前报告"));
   expect(Taro.navigateBack).toHaveBeenCalled();
+});
+
+it("resubmit with newly unlocked dimensions opens NewVersionAlert", async () => {
+  (completionApi.missingSlots as jest.Mock).mockResolvedValue({
+    missing_slots: ["SECTION"],
+    unlock_dimensions: ["型材壁厚"],
+    required_for_overall: []
+  });
+  (completionApi.resubmit as jest.Mock).mockResolvedValue({
+    assessment_id: "as_1",
+    report_version: 2,
+    state: "QUEUED",
+    newly_unlocked_dimensions: ["D9_WALL_THICKNESS"],
+    charged: false
+  });
+  useAssessmentStore.setState({
+    assessmentId: "as_1",
+    filledSlots: ["SECTION"],
+    imagesBySlot: {}
+  });
+
+  render(<Reshoot />);
+
+  await waitFor(() => {
+    expect(useOverlayStore.getState().top()?.kind).toBe("NewVersionAlert");
+  });
 });

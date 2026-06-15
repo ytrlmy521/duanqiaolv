@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
-import { assessmentApi } from "@/api/services";
+import type { AssessmentListItem, RecentAssessmentSummary } from "@/api/types";
+import { assessmentApi, authApi, historyApi } from "@/api/services";
 import { StatusBar } from "@/components/StatusBar";
 import { TabBar } from "@/components/TabBar";
 import { TierBadge } from "@/components/TierBadge";
@@ -12,15 +14,69 @@ import { useAssessmentStore } from "@/store/assessmentStore";
 import { C, gradeHex } from "@/styles/palette";
 import "./index.scss";
 
-const RECENT = [
-  { label: "客厅推拉主窗", tier: "良好", score: 79, date: "06-10", imgs: 6 },
-  { label: "主卧内开内倒", tier: "一般", score: 61, date: "05-28", imgs: 4 }
-];
-
 const DIMENSIONS = ["型材", "拼角", "喷涂", "五金", "密封", "排水", "壁厚", "隔热", "比例"];
+
+type RecentItem = {
+  assessment_id: string;
+  label: string;
+  tier?: string;
+  score?: number;
+  imgs: number;
+  date: string;
+};
+
+function formatDate(date: string): string {
+  return date.slice(5, 10);
+}
+
+function normalizeRecent(
+  items: Array<RecentAssessmentSummary | AssessmentListItem>
+): RecentItem[] {
+  return items.map((item) => ({
+    assessment_id: item.assessment_id,
+    label: item.label,
+    tier: item.tier,
+    score: item.score,
+    imgs: item.imgs,
+    date: formatDate(item.date)
+  }));
+}
 
 export default function Home() {
   const setAssessment = useAssessmentStore((state) => state.setAssessment);
+  const [recent, setRecent] = useState<RecentItem[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadRecent = async () => {
+      try {
+        const me = await authApi.me();
+        if (!cancelled && Array.isArray(me.recent_assessments)) {
+          setRecent(normalizeRecent(me.recent_assessments));
+          return;
+        }
+      } catch {
+        // fallback below
+      }
+
+      try {
+        const history = await historyApi.list(undefined);
+        if (!cancelled) {
+          setRecent(normalizeRecent(history.items ?? []));
+        }
+      } catch {
+        if (!cancelled) {
+          setRecent([]);
+        }
+      }
+    };
+
+    void loadRecent();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const startFull = async () => {
     const created = await assessmentApi.create("full", undefined);
@@ -84,22 +140,33 @@ export default function Home() {
           </View>
         </View>
 
-        {RECENT.map((item) => (
-          <View className="home__recent-item" key={item.label}>
+        {recent.length === 0 ? (
+          <View className="home__recent-item">
+            <View className="home__recent-body">
+              <Text className="home__recent-name">暂无检测记录</Text>
+              <Text className="home__recent-sub">完成首次检测后，这里会展示最近报告</Text>
+            </View>
+          </View>
+        ) : recent.map((item) => (
+          <View className="home__recent-item" key={item.assessment_id}>
             <View className="home__recent-glyph">
               <WinGlyph />
             </View>
             <View className="home__recent-body">
               <View className="home__recent-top">
                 <Text className="home__recent-name">{item.label}</Text>
-                <TierBadge tier={item.tier} />
+                {item.tier ? <TierBadge tier={item.tier} /> : null}
               </View>
               <View className="home__recent-meta">
-                <Text className="mono home__recent-score" style={{ color: gradeHex(item.score) }}>
-                  {item.score}
-                  <Text className="home__recent-unit">{" 分"}</Text>
-                </Text>
-                <View className="home__recent-dot" />
+                {typeof item.score === "number" ? (
+                  <>
+                    <Text className="mono home__recent-score" style={{ color: gradeHex(item.score) }}>
+                      {item.score}
+                      <Text className="home__recent-unit">{" 分"}</Text>
+                    </Text>
+                    <View className="home__recent-dot" />
+                  </>
+                ) : null}
                 <Text className="mono home__recent-sub">{`${item.imgs} 图 · ${item.date}`}</Text>
               </View>
             </View>

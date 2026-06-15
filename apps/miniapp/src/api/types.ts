@@ -136,7 +136,7 @@ export interface BillingOrder {
   amount_fen: number;
   status: "created" | "paid" | "refunded";
   credits: number;
-  pay_params: Record<string, string>;
+  pay_params: Record<string, unknown> | { params: Record<string, unknown> };
 }
 
 export interface WalletTransaction {
@@ -148,7 +148,6 @@ export interface WalletTransaction {
 }
 
 export interface MockPaymentCallbackPayload {
-  order_id: string;
-  status: string;
-  paid_at?: string;
+  out_trade_no: string;
+  success: boolean;
 }

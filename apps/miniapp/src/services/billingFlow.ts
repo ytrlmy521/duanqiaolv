@@ -15,6 +15,17 @@ function formatAmount(amountFen: number): string {
   return (amountFen / 100).toFixed(2);
 }
 
+function extractPayParams(source: Record<string, unknown> | { params: Record<string, unknown> }): Record<string, string> {
+  const raw = "params" in source && source.params && typeof source.params === "object"
+    ? source.params
+    : source;
+  return Object.entries(raw).reduce<Record<string, string>>((acc, [key, value]) => {
+    if (value == null) return acc;
+    acc[key] = String(value);
+    return acc;
+  }, {});
+}
+
 function shouldTriggerMockCallback(): boolean {
   const base = process.env.TARO_APP_API_BASE ?? "";
   return process.env.NODE_ENV === "test" || /localhost|127\.0\.0\.1|10\.|mock/i.test(base);
@@ -37,12 +48,11 @@ async function refreshQuota(): Promise<void> {
   });
 }
 
-async function settleLocalMockPayment(orderId: string): Promise<void> {
+async function settleLocalMockPayment(outTradeNo: string): Promise<void> {
   if (!shouldTriggerMockCallback()) return;
   const payload: MockPaymentCallbackPayload = {
-    order_id: orderId,
-    status: "SUCCESS",
-    paid_at: new Date().toISOString()
+    out_trade_no: outTradeNo,
+    success: true
   };
   await billingApi.mockPaymentCallback("wechat", payload);
 }
@@ -51,8 +61,11 @@ async function runPurchase(products: BillingProduct[], packageId: string): Promi
   const overlay = useOverlayStore.getState();
   const product = resolveProduct(products, packageId);
   const order = await billingApi.createOrder(product.product_id, "wechat");
-  await requestWechatPayment(order.pay_params);
-  await settleLocalMockPayment(order.order_id);
+  const payParams = extractPayParams(order.pay_params);
+  await requestWechatPayment(payParams);
+  if (payParams.out_trade_no) {
+    await settleLocalMockPayment(payParams.out_trade_no);
+  }
   await refreshQuota();
 
   overlay.closeAll();

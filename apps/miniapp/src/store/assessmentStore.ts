@@ -23,10 +23,11 @@ interface AssessmentState {
    *
    * 执行步骤：
    * 1. 用新 image 对象替换 imagesBySlot[slot]（不可变展开，不修改原 state）。
-   * 2. 若 slot 尚不在 filledSlots 中，则追加到新数组末尾。
-   * 3. 合并后写入 Zustand store，触发订阅更新。
-   */
+  * 2. 若 slot 尚不在 filledSlots 中，则追加到新数组末尾。
+  * 3. 合并后写入 Zustand store，触发订阅更新。
+  */
   setSlotImage: (slot: Slot, image: SlotImage) => void;
+  removeSlotImage: (slot: Slot) => void;
 }
 
 export const useAssessmentStore = create<AssessmentState>((set) => ({
@@ -47,5 +48,14 @@ export const useAssessmentStore = create<AssessmentState>((set) => ({
     set((state) => ({
       imagesBySlot: { ...state.imagesBySlot, [slot]: image },
       filledSlots: state.filledSlots.includes(slot) ? state.filledSlots : [...state.filledSlots, slot]
-    }))
+    })),
+  removeSlotImage: (slot) =>
+    set((state) => {
+      const nextImages = { ...state.imagesBySlot };
+      delete nextImages[slot];
+      return {
+        imagesBySlot: nextImages,
+        filledSlots: state.filledSlots.filter((filledSlot) => filledSlot !== slot)
+      };
+    })
 }));

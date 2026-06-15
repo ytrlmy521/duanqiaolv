@@ -11,7 +11,8 @@ import { ApiError } from "@/api/http";
 jest.mock("@tarojs/taro");
 jest.mock("@/api/services", () => ({
   assessmentApi: {
-    submit: jest.fn()
+    submit: jest.fn(),
+    deleteImage: jest.fn()
   }
 }));
 jest.mock("@/adapters/camera", () => ({
@@ -204,4 +205,51 @@ it("ReshootList onReshootAll navigates to reshoot page with assessmentId", async
       expect.objectContaining({ url: "/pages/reshoot/index?id=as_1" })
     );
   });
+});
+
+it("clicking a filled slot opens ImgSlotAction overlay", async () => {
+  useAssessmentStore.setState({
+    assessmentId: "as_1",
+    filledSlots: ["OVERALL"],
+    imagesBySlot: { OVERALL: { objectKey: "overall.jpg", imageId: "img_overall" } }
+  });
+
+  render(<Collect />);
+  fireEvent.click(screen.getByText("整窗正面"));
+
+  await waitFor(() => {
+    expect(useOverlayStore.getState().top()?.kind).toBe("ImgSlotAction");
+  });
+});
+
+it("ImgSlotAction onDelete removes image via api and updates store", async () => {
+  useAssessmentStore.setState({
+    assessmentId: "as_1",
+    filledSlots: ["OVERALL"],
+    imagesBySlot: { OVERALL: { objectKey: "overall.jpg", imageId: "img_overall" } }
+  });
+  (assessmentApi.deleteImage as jest.Mock).mockResolvedValue({});
+
+  render(<Collect />);
+  fireEvent.click(screen.getByText("整窗正面"));
+
+  await waitFor(() => {
+    expect(useOverlayStore.getState().top()?.kind).toBe("ImgSlotAction");
+  });
+
+  const onDelete = useOverlayStore.getState().top()?.props?.onDelete as () => Promise<void>;
+  await act(async () => {
+    await onDelete();
+  });
+
+  expect(assessmentApi.deleteImage).toHaveBeenCalledWith("as_1", "img_overall");
+  expect(useAssessmentStore.getState().imagesBySlot.OVERALL).toBeUndefined();
+  expect(useAssessmentStore.getState().filledSlots).toEqual([]);
+});
+
+it("clicking 说明 opens Disclaimer overlay", () => {
+  useAssessmentStore.setState({ assessmentId: "as_1", filledSlots: [] });
+  render(<Collect />);
+  fireEvent.click(screen.getByText("说明"));
+  expect(useOverlayStore.getState().top()?.kind).toBe("Disclaimer");
 });

@@ -77,6 +77,26 @@ it("AnalysisFail onRetry closes overlay and navigates back", async () => {
   expect(Taro.navigateBack).toHaveBeenCalled();
 });
 
+it("when polling state is QUEUED, opens Queued overlay without auto leaving page", async () => {
+  mockPolling.mockReturnValue({
+    state: "QUEUED",
+    progress: 5,
+    dimensions: [],
+    resultReady: false,
+    retryable: false
+  });
+
+  await act(async () => {
+    render(<Measuring />);
+  });
+
+  await waitFor(() => {
+    expect(useOverlayStore.getState().top()?.kind).toBe("Queued");
+  });
+  expect(Taro.navigateBack).not.toHaveBeenCalled();
+  expect(Taro.redirectTo).not.toHaveBeenCalled();
+});
+
 it("when resultReady, redirects to report page with assessmentId", async () => {
   mockPolling.mockReturnValue({
     state: "COMPLETED",

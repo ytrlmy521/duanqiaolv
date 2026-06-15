@@ -42,6 +42,8 @@ const SLOT_LABELS = [
 export default function Collect() {
   const assessmentId = useAssessmentStore((state) => state.assessmentId);
   const filledSlots = useAssessmentStore((state) => state.filledSlots);
+  const imagesBySlot = useAssessmentStore((state) => state.imagesBySlot);
+  const removeSlotImage = useAssessmentStore((state) => state.removeSlotImage);
   const requiredDone = REQUIRED.filter((slot) => filledSlots.includes(slot)).length;
   const ready = requiredDone === REQUIRED.length;
   const remaining = REQUIRED.length - requiredDone;
@@ -65,6 +67,25 @@ export default function Collect() {
         useOverlayStore.getState().open("UploadFail");
       }
     }
+  };
+
+  const openSlotAction = (slotCode: typeof SLOT_LABELS[number]["code"]): void => {
+    const image = imagesBySlot[slotCode];
+    if (!assessmentId || !image?.imageId) {
+      return;
+    }
+
+    useOverlayStore.getState().open("ImgSlotAction", {
+      onReplace: () => {
+        useOverlayStore.getState().close();
+        void Taro.navigateTo({ url: `/pages/capture/index?slot=${slotCode}` });
+      },
+      onDelete: async () => {
+        await assessmentApi.deleteImage(assessmentId, image.imageId as string);
+        removeSlotImage(slotCode);
+        useOverlayStore.getState().close();
+      }
+    });
   };
 
   /** 提交评测：处理质量相关的 ApiError，其他错误向上传播 */
@@ -103,7 +124,14 @@ export default function Collect() {
         title="证据采集"
         sub={`6 个角度 · 已采集 ${filledSlots.length}`}
         back
-        right={<Text className="collect__nav-help">说明</Text>}
+        right={
+          <Text
+            className="collect__nav-help"
+            onClick={() => useOverlayStore.getState().open("Disclaimer")}
+          >
+            说明
+          </Text>
+        }
       />
 
       <View className="collect__summary">
@@ -126,6 +154,7 @@ export default function Collect() {
               <View
                 className={`collect__slot ${filled ? "collect__slot--filled" : "collect__slot--empty"}`}
                 key={slot.code}
+                onClick={filled ? () => openSlotAction(slot.code) : undefined}
               >
                 {filled ? (
                   <>
