@@ -13,6 +13,7 @@
 import type { ComponentType } from "react";
 import type { OverlayKind } from "@/store/overlayStore";
 import { useOverlayStore } from "@/store/overlayStore";
+import { openPurchaseFlow } from "@/services/billingFlow";
 import {
   AnalysisFail,
   AuthFail,
@@ -107,7 +108,7 @@ export const overlayRegistry: Record<
     <Queued onLeave={close} {...props} />
   ),
   QuotaExhausted: ({ close, ...props }) => (
-    <QuotaExhausted onWait={close} onUpgrade={() => useOverlayStore.getState().open("PurchasePackage")} {...props} />
+    <QuotaExhausted onWait={close} onUpgrade={() => void openPurchaseFlow()} {...props} />
   ),
   RateLimited: ({ close, ...props }) => (
     <RateLimited onOk={close} {...props} />

@@ -2,9 +2,14 @@ import type {
   AnonymousSession,
   AssessmentCreateResponse,
   AssessmentStatusResponse,
+  BillingOrder,
+  BillingProduct,
   MeResponse,
+  MockPaymentCallbackPayload,
+  PaymentChannel,
   QuotaResponse,
-  UploadCredential
+  UploadCredential,
+  WalletTransaction
 } from "@/api/types";
 import { http } from "@/api/http";
 
@@ -68,4 +73,18 @@ export const uploadApi = {
 
 export const imageApi = {
   qualityCheck: (imageId: string) => http.post(`/images/${imageId}/quality-check`)
+};
+
+export const billingApi = {
+  products: () => http.get<BillingProduct[]>("/products"),
+  createOrder: (productId: string, channel: PaymentChannel) =>
+    http.post<BillingOrder>("/orders", {
+      product_id: productId,
+      channel
+    }),
+  walletTransactions: () => http.get<WalletTransaction[]>("/wallet/transactions"),
+  mockPaymentCallback: (
+    channel: PaymentChannel,
+    payload: MockPaymentCallbackPayload
+  ) => http.post(`/payments/callback/${channel}`, payload)
 };

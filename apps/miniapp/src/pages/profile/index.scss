@@ -82,6 +82,47 @@
     margin: 0 0 20rpx;
   }
 
+  &__section {
+    background: #fff;
+    margin: 0 0 20rpx;
+    padding: 24rpx 40rpx;
+  }
+
+  &__section-head {
+    margin-bottom: 16rpx;
+  }
+
+  &__section-title {
+    font-size: 28rpx;
+    color: #666;
+  }
+
+  &__txn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #f0f0f0;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__txn--empty {
+    justify-content: flex-start;
+  }
+
+  &__txn-title {
+    font-size: 28rpx;
+    color: #1a1a1a;
+  }
+
+  &__txn-time {
+    font-size: 24rpx;
+    color: #999;
+  }
+
   &__setting-item {
     padding: 32rpx 40rpx;
     font-size: 30rpx;

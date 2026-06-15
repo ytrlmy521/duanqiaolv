@@ -1,6 +1,8 @@
-import { View, Text } from "@tarojs/components";
+import { useState } from "react";
+import { View, Text, Image } from "@tarojs/components";
 import { Svg } from "@/components/Svg";
 import { evidencePhoto, magnifierDetail } from "@/components/icons";
+import { useOverlayStore } from "@/store/overlayStore";
 import "./EvidenceImage.scss";
 
 /**
@@ -23,10 +25,24 @@ export function EvidenceImage({
   imageLabel: string;
   box: { bbox: number[]; note: string };
 }) {
+  const openOverlay = useOverlayStore((state) => state.open);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [x, y, width, height] = box.bbox;
+
+  const handleLoadFail = () => {
+    if (loadFailed) return;
+    setLoadFailed(true);
+    openOverlay("EvidenceLoadFail");
+  };
+
   return (
     <View className="evidence-image">
-      <Svg src={evidencePhoto()} mode="aspectFill" className="evidence-image__photo" />
+      <Image
+        src={`data:image/svg+xml,${encodeURIComponent(evidencePhoto())}`}
+        mode="aspectFill"
+        className="evidence-image__photo"
+        onError={handleLoadFail}
+      />
       <View className="evidence-image__leader" />
       <View
         data-testid="evidence-box"

@@ -1,9 +1,18 @@
 import { render, fireEvent, screen } from "@testing-library/react";
+import Taro from "@tarojs/taro";
 import { useOverlayStore } from "@/store/overlayStore";
 import { OverlayHost } from "@/components/OverlayHost";
+import { openPurchaseFlow } from "@/services/billingFlow";
+
+jest.mock("@/services/billingFlow", () => ({
+  openPurchaseFlow: jest.fn()
+}));
 
 describe("OverlayHost", () => {
   beforeEach(() => {
+    (Taro as unknown as { getSystemInfoSync: jest.Mock }).getSystemInfoSync = jest.fn(
+      () => ({ statusBarHeight: 44 })
+    );
     useOverlayStore.setState({ stack: [] });
   });
 
@@ -28,16 +37,12 @@ describe("OverlayHost", () => {
     expect(screen.queryByTestId("overlay-close")).toBeNull();
   });
 
-  // Fix 5: QuotaExhausted upgrade action pushes PurchasePackage onto the stack
-  it("QuotaExhausted onUpgrade opens PurchasePackage (stack grows to 2)", () => {
+  it("QuotaExhausted onUpgrade enters shared purchase flow", () => {
     useOverlayStore.getState().open("QuotaExhausted");
     render(<OverlayHost />);
 
-    // The upgrade button text in QuotaExhausted.tsx is "解锁无限次检测"
     fireEvent.click(screen.getByText("解锁无限次检测"));
 
-    const stack = useOverlayStore.getState().stack;
-    expect(stack).toHaveLength(2);
-    expect(stack[1].kind).toBe("PurchasePackage");
+    expect(openPurchaseFlow).toHaveBeenCalledTimes(1);
   });
 });
